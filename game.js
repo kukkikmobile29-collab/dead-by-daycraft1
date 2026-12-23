@@ -1,0 +1,308 @@
+// Match rules, bots and movement. Numbers come from the Dead by Daycraft pack (seconds and blocks).
+'use strict';
+const C = {
+  gensNeeded: 5, repair: 1.5, great: 2.5, miss: 10, kick: 12, regress: .9, matchTime: 600, heal: 6, bleed: 110, hookPhase: 60, gate: 18, collapse: 120, terror: 30,
+  sWalk: 3.8, sRun: 4.92, sSneak: 1.7, sCrawl: .95, kRun: 5.7, kWalk: 5.53, kCarry: 4.15, kLunge: 7, kWipe: .86, kMiss: 1.3, kSkill: 1.38,
+  swing: .3, wipe: 2.1, missCd: 1.4, reach: 3.3, half: 1, protect: 1.3, burst: 1.8, stun: 2, breakT: 1.9, pickup: 1.6, hook: 1.5, kickT: 1.2, kVault: 1.3,
+  shotRange: 16, shotCd: 18, shotMiss: 14, shotHalf: .95, lassoRange: 11.5, lassoCd: 20, lassoHalf: 1.25, lassoPull: .9, bloodlust: [15, 25, 35],
+};
+const mapX = (rx) => rx + 88.5, mapZ = (rz) => rz + 90.5, mc = (deg) => -deg * Math.PI / 180, GY = 2;
+const D = {
+  gens: [[1, 9, 180], [-47, -57, 180], [56, -55, 0], [-58, 50, 270], [54, 50, 90], [-47, 1, 270], [47, 9, 90], [9, 52, 180]],
+  pallets: [[168.5, 6, 90], [177, .5, 0], [129.5, -54, 90], [228, -43.5, 0], [125, 44.5, 0], [130.5, 52, 90], [228.5, 51, 90], [156, -33.5, 0], [213.5, -27, 90], [155.5, 33, 90], [211, 27.5, 0], [181, -43.5, 0], [182, 36.5, 0], [153.5, 2, 90], [207.5, 2, 90], [114.5, -23, 90], [246.5, -17, 90], [113.5, 28, 90], [247.5, 27, 90], [202, -60.5, 0], [164, 61.5, 0], [209, 63.5, 0]],
+  hooks: [[-34, -50, 315], [13, -52, 45], [-32, 49, 225], [31, 48, 135], [-38, -16, 270], [40, -14, 90], [-38, 16, 270], [38, 19, 90], [-68, -40, 315], [69, -36, 45], [-70, 42, 225], [68, 42, 135]],
+  lockers: [[-9, -12, 0], [-44, -59, 0], [58, -45, 180], [43, -50, 270], [-61, 46, 270], [-45, 55, 180], [57, 54, 90], [34, 4, 0]],
+  gates: [[4, -78, 0, -80], [-4, 78, 180, 80]],
+  hatches: [[-40, -67], [42, -68], [-44, 67], [46, 67], [-72, 4], [72, 3]],
+  sSpawn: [[-64, 66], [64, 66], [-70, 12], [70, 10], [-10, 70], [12, 71]], kSpawn: [[0, -66], [34, -67]],
+  windows: [[-12, -6, 'x'], [12, 6, 'x'], [8, 13, 'z'], [-47, -48, 'z'], [-56, -60, 'z'], [-43, -51, 'x'], [50, -58, 'z'], [60, -48, 'x'], [-54, 56, 'z'], [53, 56, 'z'], [-29, -34, 'z'], [-25, -26, 'z'], [33, -32, 'x'], [25, -28, 'x'], [-25, 28, 'x'], [-33, 32, 'x'], [26, 27, 'z'], [30, 35, 'z']],
+};
+const NAMES = ['Aki', 'Ben', 'Cat', 'Dew'];
+const LEVEL = { easy: { react: 1, aim: .22, kSpeed: .9, drop: .8, see: 16, skill: .85, gun: 2.2 }, normal: { react: .55, aim: .13, kSpeed: .94, drop: .75, see: 20, skill: .9, gun: 1.5 }, hard: { react: .2, aim: .05, kSpeed: 1, drop: .6, see: 28, skill: .95, gun: .8 } };
+let G = null; // current match
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dirTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+const turn = (a, to, k) => a + wrap(to - a) * Math.min(1, k);
+
+// ------------------------------------------------------------------ props
+let props = null;
+function buildProps() {
+  const P = { gens: [], pallets: [], hooks: [], lockers: [], gates: [], windows: [], hatch: null };
+  D.gens.forEach(([x, z, y], i) => { const a = mc(y), side = Math.abs(Math.sin(a)) > .5, o = { i, x: mapX(x), y: GY, z: mapZ(z), a, r: 1.25, prog: 0, done: false, reg: false, users: 0, t: rnd(3), clip: 'idle', ct: 0, chug: 0 }; o.ob = { x0: o.x - (side ? .55 : .8), x1: o.x + (side ? .55 : .8), z0: o.z - (side ? .8 : .55), z1: o.z + (side ? .8 : .55), y: GY, h: 1.4, on: true }; P.gens.push(o); });
+  D.pallets.forEach(([x, z, y], i) => { const o = { i, x: x - 92, y: GY, z: z + 90, a: mc(y), ax: y === 90 ? 'x' : 'z', st: 0, t: 0, clip: 'idle_up', busy: 0 }; const w = 1.05, k = .2; o.ob = o.ax === 'x' ? { x0: o.x - k, x1: o.x + k, z0: o.z - w, z1: o.z + w, y: GY, h: 1.1, on: false } : { x0: o.x - w, x1: o.x + w, z0: o.z - k, z1: o.z + k, y: GY, h: 1.1, on: false }; P.pallets.push(o); });
+  D.hooks.forEach(([x, z, y], i) => { const o = { i, x: mapX(x), y: GY, z: mapZ(z), a: mc(y), who: null }; o.ob = { x0: o.x - .3, x1: o.x + .3, z0: o.z - .3, z1: o.z + .3, y: GY, h: 3, on: true }; P.hooks.push(o); });
+  D.lockers.forEach(([x, z, y], i) => { const o = { i, x: mapX(x), y: GY, z: mapZ(z), a: mc(y), who: null, clip: 'idle', ct: 0 }; o.ob = { x0: o.x - .5, x1: o.x + .5, z0: o.z - .5, z1: o.z + .5, y: GY, h: 2.2, on: true }; P.lockers.push(o); });
+  D.gates.forEach(([x, z, y, bar], i) => { const o = { i, x: mapX(x), y: GY, z: mapZ(z), a: mc(y), prog: 0, open: false, users: 0, bz: mapZ(bar), s: Math.sign(bar), name: i ? 'ประตูใต้' : 'ประตูเหนือ' }; o.ob = { x0: o.x - .35, x1: o.x + .35, z0: o.z - .35, z1: o.z + .35, y: GY, h: 1.6, on: true }; P.gates.push(o); });
+  D.windows.forEach(([x, z, n], i) => P.windows.push({ i, x: mapX(x), y: GY, z: mapZ(z), ax: n, win: true, busy: 0 }));
+  props = P; obstacles.length = 0; for (const L of [P.gens, P.pallets, P.hooks, P.lockers, P.gates]) for (const o of L) obstacles.push(o.ob);
+}
+
+// ------------------------------------------------------------------ navigation on a 1-block grid
+const NAV = { h: null, m: null, link: new Map(), pal: new Map() };
+const ci = (x, z) => Math.floor(z) * NX + Math.floor(x);
+const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function buildNav() {
+  const H = NAV.h = new Float32Array(NX * NZ).fill(-1), Mk = NAV.m = new Uint8Array(NX * NZ); const obs = obstacles.filter((o) => o.on), hit = (x, z) => obs.some((o) => hitObs(o, x, z, GY)) || x < 9 || z < 7 || x > NX - 9 || z > NZ - 6;
+  const s = [Math.floor(mapX(D.sSpawn[0][0])), Math.floor(mapZ(D.sSpawn[0][1]))], q = [s[1] * NX + s[0]]; H[q[0]] = GY;
+  const probe = (x, z, y) => { const g = groundAt(x, z, y); return g < y - 1.3 || hit(x, z) || bodyBlocked(x, z, g) ? null : g; };
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % NX, z = i / NX | 0, y = H[i]; for (let d = 0; d < 4; d++) { const X = x + DIR[d][0], Z = z + DIR[d][1], j = Z * NX + X; const mid = probe(x + .5 + DIR[d][0] * .5, z + .5 + DIR[d][1] * .5, y); if (mid === null) continue; const g = probe(X + .5, Z + .5, mid); if (g === null) continue; if (H[j] < 0) { H[j] = g; q.push(j); } else if (Math.abs(H[j] - g) > .3) continue; Mk[i] |= 1 << d; } }
+  for (const i of q) for (let d = 4; d < 8; d++) { const a = DIR[d][0] > 0 ? 0 : 1, b = DIR[d][1] > 0 ? 2 : 3, m = Mk[i]; if ((m >> a & 1) && (m >> b & 1) && (Mk[i + DIR[a][0]] >> b & 1) && (Mk[i + DIR[b][1] * NX] >> a & 1)) Mk[i] |= 1 << d; }
+  NAV.link.clear(); NAV.pal.clear();
+  for (const w of props.windows) { const n = w.ax === 'x' ? [1, 0] : [0, 1], a = ci(w.x + n[0], w.z + n[1]), b = ci(w.x - n[0], w.z - n[1]); if (H[a] < 0 || H[b] < 0) { w.off = true; continue; } NAV.link.set(a, { to: b, o: w }); NAV.link.set(b, { to: a, o: w }); }
+  for (const p of props.pallets) for (const s of [-.5, .5]) for (const e of [-.5, .5]) NAV.pal.set(ci(p.x + (p.ax === 'x' ? s * .9 : e), p.z + (p.ax === 'x' ? e : s * .9)), p);
+}
+const nearCell = (x, z) => { let i = ci(x, z); if (NAV.h[i] >= 0) return i; let b = -1, bd = 1e9; for (let r = 1; r < 6 && b < 0; r++) for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { const j = ci(x + a, z + c); if (NAV.h[j] < 0) continue; const d = Math.hypot((j % NX) + .5 - x, (j / NX | 0) + .5 - z); if (d < bd) { bd = d; b = j; } } return b; };
+const aG = new Float32Array(NX * NZ), aS = new Uint32Array(NX * NZ), aP = new Int32Array(NX * NZ); let stamp = 0;
+function findPath(a, b, killer, avoid) {
+  const s = nearCell(a.x, a.z), e = nearCell(b.x, b.z); if (s < 0 || e < 0) return null; const ex = e % NX, ez = e / NX | 0, hq = [], hf = []; stamp++;
+  const push = (i, f) => { let k = hq.length; hq.push(i); hf.push(f); while (k) { const p = k - 1 >> 1; if (hf[p] <= f) break; hq[k] = hq[p]; hf[k] = hf[p]; k = p; } hq[k] = i; hf[k] = f; };
+  const pop = () => { const r = hq[0], i = hq.pop(), f = hf.pop(), n = hq.length; if (n) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= n) break; if (c + 1 < n && hf[c + 1] < hf[c]) c++; if (hf[c] >= f) break; hq[k] = hq[c]; hf[k] = hf[c]; k = c; } hq[k] = i; hf[k] = f; } return r; };
+  const h = (i) => Math.hypot(i % NX - ex, (i / NX | 0) - ez); aS[s] = stamp; aG[s] = 0; aP[s] = -1; push(s, h(s)); let n = 0, best = s, bh = h(s);
+  while (hq.length && n++ < 14000) {
+    const i = pop(); if (i === e) { best = e; break; } const g = aG[i], m = NAV.m[i], x = i % NX, z = i / NX | 0;
+    const go = (j, c) => { const v = V[vi(j % NX, 2, j / NX | 0)]; if (v && KIND[v] === 5 && AX[vi(j % NX, 2, j / NX | 0)]) c *= 1.12; const p = NAV.pal.get(j); if (p && p.st === 1) c += killer ? 7 : 2.4; if (avoid) { const d = Math.hypot(j % NX + .5 - avoid.x, (j / NX | 0) + .5 - avoid.z); if (d < 9) c += (9 - d) * 1.6; } const f = g + c; if (aS[j] === stamp && aG[j] <= f) return; aS[j] = stamp; aG[j] = f; aP[j] = i; const q = h(j); if (q < bh) { bh = q; best = j; } push(j, f + q); };
+    for (let d = 0; d < 8; d++) if (m >> d & 1) go(i + DIR[d][1] * NX + DIR[d][0], d < 4 ? 1 : 1.414); const l = NAV.link.get(i); if (l) go(l.to, killer ? 8 : 3.6);
+  }
+  const o = []; for (let i = best; i >= 0; i = aP[i]) o.push([i % NX + .5, (i / NX | 0) + .5]); o.reverse(); if (best === e && NAV.h[ci(b.x, b.z)] >= 0) o[o.length - 1] = [b.x, b.z]; o.len = aG[best]; o.ok = best === e; return o;
+}
+function straight(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3), sx = -(z1 - z0) / d * .32, sz = (x1 - x0) / d * .32; for (const s of [-1, 1]) { let p = ci(x0, z0), h = NAV.h[p]; for (let i = 0; i <= n; i++) { const t = i / n, c = ci(lerp(x0, x1, t) + sx * s, lerp(z0, z1, t) + sz * s), H = NAV.h[c]; if (H < 0 || (h >= 0 && Math.abs(H - h) > .62) || (NAV.pal.get(c) || {}).st === 1) return false; h = H; } } return true; }
+
+// ------------------------------------------------------------------ actors
+const texOf = {};
+class Actor {
+  constructor(o) { Object.assign(this, { x: 0, y: GY, z: 0, gy: GY, vy: 0, a: 0, face: null, speed: 0, mv: 0, mode: 'free', until: 0, noise: 0, step: 0, foot: 1, path: null, pi: 0, pt: 0, stuck: 0 }, o); this.pose = new Pose(this.model); }
+  at(x, z) { this.x = x; this.z = z; this.gy = this.y = groundAt(x, z, GY + .5); }
+}
+function newMatch(role, level) {
+  if (G) for (const g of props.gates) if (g.open) setGate(g, false);
+  buildProps(); FX.length = 0; const L = LEVEL[level] || LEVEL.normal;
+  G = { role, level, L, t: 0, left: C.matchTime, need: C.gensNeeded, powered: false, end: 0, over: null, surv: [], k: null, me: null, scratch: [], blood: [], msgs: [], stats: { hits: 0, downs: 0, hooks: 0, gens: 0, great: 0, saves: 0, chase: 0, pallets: 0, kills: 0 }, skill: null, lasso: null, tracer: null, shake: 0, pings: [], intro: 0 };
+  const sp = [...D.sSpawn].sort(() => Math.random() - .5), ks = D.kSpawn[Math.random() * 2 | 0];
+  for (let i = 0; i < 4; i++) { const s = new Actor({ i, name: NAMES[i], bot: !(role === 'survivor' && i === 0), model: M[A.skins[i][0]], tex: texOf['skin' + i], hp: 2, hooks: 0, hookT: 0, bleed: C.bleed, heal: 0, wig: 0, prot: 0, burst: 0, job: null, flee: 0, think: rnd(.3), jobT: 0, sees: 0, tries: 0 }); s.at(mapX(sp[i][0]) + rnd(-1, 1), mapZ(sp[i][1]) + rnd(-1, 1)); s.a = dirTo(s, { x: 88, z: 90 }); G.surv.push(s); }
+  const k = G.k = new Actor({ killer: true, name: 'The Outlaw', bot: role !== 'killer', model: M.outlaw, tex: texOf.outlaw, gunCd: 6, lassoCd: 6, swing: 0, carry: null, tgt: null, seenT: -9, last: null, chaseT: 0, think: 0, aimT: 0, patrol: null, job: null, sp: role === 'killer' ? 1 : L.kSpeed }); k.at(mapX(ks[0]), mapZ(ks[1])); k.a = dirTo(k, { x: 88, z: 90 });
+  G.me = role === 'killer' ? k : G.surv[0]; return G;
+}
+const alive = (s) => s.mode !== 'dead' && s.mode !== 'out', standing = (s) => alive(s) && s.hp > 0 && s.mode !== 'hooked' && s.mode !== 'carried';
+const say = (s, c = '') => UI.toast(s, c), mine = (a) => G.me === a;
+const ping = (x, z, t = 'noise') => { if (G.role === 'killer') G.pings.push({ x, y: GY + 1.2, z, t, u: 4 }); if (G.k.bot && t === 'noise' && !G.k.tgt && dist(G.k, { x, z }) < 60) G.k.patrol = { x, z, noise: true }; };
+const busy = (a) => a.until > G.t;
+const lock = (a, mode, t, clip, rate) => { a.mode = mode; a.until = G.t + t; if (clip) a.pose.play(clip, t, rate || 1); };
+const free = (a) => { if (a.job && a.job.locker) { a.job.locker.who = null; } a.mode = 'free'; a.use = null; a.until = 0; a.pose.stop(); };
+const inFront = (a, b, d) => { const e = dist(a, b); return e < d && (e < .9 || Math.cos(wrap(dirTo(a, b) - a.a)) > .2); };
+const canSee = (a, b) => clearLine(a.x, a.y + 1.6, a.z, b.x, b.y + 1.3, b.z) ;
+
+// ---- things a survivor can do right now, best first
+function optionsS(s) {
+  const o = []; if (!alive(s)) return o; const k = G.k;
+  if (s.mode === 'carried') return [{ id: 'wiggle', t: 'ดิ้นหนี', tap: true }];
+  if (s.mode === 'hooked') return G.t > s.hookAt + 1.5 && s.tries < 3 ? [{ id: 'gamble', t: `เสี่ยงดวง 10% (${3 - s.tries})` }] : [];
+  if (s.mode === 'locker') return [{ id: 'exit', t: 'ออกจากตู้' }]; if (s.hp === 0 || busy(s) || s.mode !== 'free') return s.use ? [{ id: 'stop', t: 'หยุด' }] : o;
+  for (const p of props.pallets) { const d = dist(s, p); if (d < 2.2 && p.st === 0) o.push({ id: 'drop', p, d: d - 1.5, t: 'พับกระดาน' }); else if (d < 2 && p.st === 1 && !p.busy) o.push({ id: 'vault', p, d: d - 1.5, t: 'ข้ามกระดาน' }); }
+  for (const w of props.windows) { const d = dist(s, w); if (d < 1.75 && !w.off) o.push({ id: 'vault', p: w, d: d - 1.4, t: 'ข้ามหน้าต่าง' }); }
+  for (const h of props.hooks) if (h.who && h.who !== s && dist(s, h) < 2.4) o.push({ id: 'unhook', p: h, d: -2, t: 'ช่วยลงตะขอ' });
+  for (const g of props.gens) if (!g.done && !G.powered && dist(s, g) < 2.3) o.push({ id: 'repair', p: g, d: dist(s, g) - .6, t: 'ปั่นไฟ' });
+  for (const v of G.surv) if (v !== s && alive(v) && v.hp < 2 && v.mode !== 'hooked' && v.mode !== 'carried' && v.mode !== 'locker' && dist(s, v) < 2) o.push({ id: 'heal', p: v, d: dist(s, v) - (v.hp ? .4 : 1), t: v.hp ? 'รักษา ' + v.name : 'พยุง ' + v.name });
+  if (G.powered) for (const g of props.gates) if (!g.open && dist(s, g) < 2.2) o.push({ id: 'gate', p: g, d: -1, t: 'เปิดประตู' });
+  for (const l of props.lockers) if (!l.who && dist(s, l) < 1.8) o.push({ id: 'locker', p: l, d: dist(s, l) + .5, t: 'ซ่อนในตู้' });
+  if (props.hatch && props.hatch.open && dist(s, props.hatch) < 1.6) o.push({ id: 'hatch', d: -9, t: 'หนีลงท่อ' });
+  return o.sort((a, b) => a.d - b.d);
+}
+function optionsK(k) {
+  const o = []; if (busy(k)) return o; if (k.carry) { for (const h of props.hooks) if (!h.who && dist(k, h) < 2.6) return [{ id: 'hook', p: h, t: 'แขวนตะขอ' }]; return [{ id: 'release', t: 'วางลง', weak: true }]; }
+  for (const s of G.surv) if (s.hp === 0 && alive(s) && s.mode === 'free' && dist(k, s) < 2.5) o.push({ id: 'pickup', p: s, d: dist(k, s) - 2, t: 'อุ้ม ' + s.name });
+  for (const p of props.pallets) if (p.st === 1 && !p.busy && dist(k, p) < 2.3) o.push({ id: 'break', p, d: dist(k, p) - .5, t: 'พังกระดาน' });
+  for (const w of props.windows) if (!w.off && dist(k, w) < 1.75) o.push({ id: 'vault', p: w, d: dist(k, w), t: 'ข้ามหน้าต่าง' });
+  for (const g of props.gens) if (!g.done && !g.reg && g.prog > .5 && dist(k, g) < 2.3) o.push({ id: 'kick', p: g, d: dist(k, g), t: 'เตะเครื่องปั่นไฟ' });
+  for (const l of props.lockers) if (dist(k, l) < 1.8) o.push({ id: 'search', p: l, d: dist(k, l), t: 'ค้นตู้' });
+  if (props.hatch && props.hatch.open && dist(k, props.hatch) < 1.8) o.push({ id: 'close', d: 0, t: 'ปิดท่อหนี' });
+  return o.sort((a, b) => a.d - b.d);
+}
+function startVault(a, p, t, clip, arc) { const n = p.ax === 'x' ? [1, 0] : [0, 1], s = (a.x - p.x) * n[0] + (a.z - p.z) * n[1] > 0 ? -1 : 1, off = clamp(p.ax === 'x' ? a.z - p.z : a.x - p.x, p.win ? 0 : -.6, p.win ? 0 : .6); a.v = { x0: a.x, z0: a.z, y0: a.y, x1: p.x + n[0] * s * 1.42 + (n[0] ? 0 : off), z1: p.z + n[1] * s * 1.42 + (n[1] ? 0 : off), t: 0, d: t, arc }; a.a = Math.atan2(n[0] * s, n[1] * s); lock(a, 'vault', t, clip); a.pose.act.rate = a.model.an[clip].dur / t; }
+function actS(s, o) {
+  if (!o) return; const p = o.p, me = mine(s);
+  switch (o.id) {
+    case 'wiggle': if (G.t - (s.wigT || 0) > .14) { s.wigT = G.t; s.wig += .95; } break;
+    case 'gamble': s.tries++; if (Math.random() < .1) { unhook(s, null); say('หลุดจากตะขอ!', 'good'); } else { s.hookT -= s.hooks === 1 ? 15 : 20; say('ไม่หลุด เวลาบนตะขอลดลง', 'bad'); sfx('game.player.hurt', s, .8, .9); } break;
+    case 'exit': s.job.locker.who = null; s.job.locker.clip = 'open_close'; s.job.locker.ct = 0; s.x = s.job.out[0]; s.z = s.job.out[1]; s.job = null; free(s); sfx('random.door_open', s, .8, .9); break;
+    case 'stop': free(s); break;
+    case 'drop': dropPallet(p, s); break;
+    case 'vault': { const run = s.speed > 4, t = p.win ? (run ? .5 : 1.1) : (run ? .65 : .95); s.use = null; startVault(s, p, t, 'pallet_vault', p.win ? .75 : .85); if (run) { sfx('dig.wood', s, .8, 1.1, 24); ping(p.x, p.z); } break; }
+    case 'unhook': s.use = o; lock(s, 'use', 1, 'unhook'); s.a = dirTo(s, p); break;
+    case 'repair': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); s.sk = rnd(4, 8); sfx('random.click', p, .9, .7); sfx('tile.piston.out', p, .7, .62); break;
+    case 'heal': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); s.sk = rnd(3.5, 6); p.healer = s; sfx('dig.cloth', p, .75, .95); break;
+    case 'gate': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); sfx('random.lever_click', p, .9, .8); break;
+    case 'locker': p.who = s; p.clip = 'open_close'; p.ct = 0; s.job = { locker: p, out: [s.x, s.z] }; s.mode = 'locker'; s.x = p.x; s.z = p.z; s.a = p.a; sfx('random.door_close', s, .8, .9); break;
+    case 'hatch': escape(s); break;
+  }
+}
+function dropPallet(p, s) {
+  G.stats.drops = (G.stats.drops || 0) + 1; p.st = 1; p.t = 0; p.clip = 'drop'; p.ob.on = true; lock(s, 'drop', .5, 'pallet_drop'); s.a = dirTo(s, p); sfx('mob.zombie.woodbreak', p, .95, .82, 30); sfx('damage.fallbig', p, .88, .76); ping(p.x, p.z); burst(10, p.x, p.y + .4, p.z, FXP.debris);
+  const n = p.ax === 'x' ? 'x' : 'z', q = p.ax === 'x' ? 'z' : 'x'; for (const a of [G.k, ...G.surv]) { if (!alive(a) || a.mode === 'carried' || a.mode === 'hooked' || a.mode === 'locker') continue; const along = a[n] - p[n], ac = a[q] - p[q]; if (a === G.k ? (Math.abs(along) < 1.85 && Math.abs(ac) < 1.7) : (Math.abs(along) < .55 && Math.abs(ac) < 1.4)) { const to = p[n] + (a === G.k ? Math.sign(along || (s[n] < p[n] ? 1 : -1)) * Math.max(Math.abs(along), 1) : Math.sign(along || 1) * .75); const b = { x: a.x, z: a.z }; b[n] = to; a.x = b.x; a.z = b.z; if (a === G.k) stunKiller(s); } }
+}
+function stunKiller(by) { const k = G.k; if (k.mode === 'stun') return; if (k.carry) { const v = k.carry; dropCarry(true); v.hp = 1; } k.swing = 0; k.v = null; lock(k, 'stun', C.stun, 'stun'); G.stats.pallets++; sfx('mob.endermen.scream', k, .85, .58, 26); sfx('random.anvil_land', k, .9, .62); burst(14, k.x, k.y + 1.6, k.z, FXP.ember); if (mine(k)) { G.shake = .35; say('โดนกระดานฟาด!', 'bad'); } else if (by && mine(by)) say('สตั้น The Outlaw!', 'good'); k.bl = 0; k.chaseT = 0; }
+function dropCarry(freeIt) { const k = G.k, v = k.carry; if (!v) return; k.carry = null; v.mode = 'free'; v.wig = 0; const a = k.a + 1.2; v.x = k.x; v.z = k.z; v.y = v.gy = k.gy; moveBody(v, Math.sin(a) * .8, Math.cos(a) * .8); if (freeIt) { v.hp = 1; v.prot = G.t + 1; v.burst = G.t + 2; } }
+function escape(s) { if (!alive(s)) return; s.mode = 'out'; s.pose.stop(); if (s.use) s.use = null; say(mine(s) ? 'คุณหนีรอด!' : s.name + ' หนีรอดแล้ว', mine(s) || G.role !== 'killer' ? 'good' : 'bad'); sfx('random.levelup', null, .8, 1.1); }
+function die(s) { if (!alive(s)) return; s.mode = 'dead'; G.stats.kills++; if (s.hookP) { s.hookP.who = null; s.hookP = null; } sfx('mob.wither.shoot', s, .9, .5, 60); burst(26, s.x, s.y + 1.2, s.z, FXP.smoke); say(s.name + ' ถูกสังเวย', G.role === 'killer' ? 'good' : 'bad'); }
+function unhook(v, by) { const h = v.hookP; if (h) h.who = null; v.hookP = null; v.mode = 'free'; v.hp = 1; v.heal = 0; v.prot = G.t + 5; v.burst = G.t + 2.5; v.pose.stop(); v.flee = G.t + 2; const a = h ? h.a : 0; v.x = (h ? h.x : v.x) + Math.sin(a) * .9; v.z = (h ? h.z : v.z) + Math.cos(a) * .9; v.y = v.gy = groundAt(v.x, v.z, GY + .5); sfx('block.bell.hit', v, .6, 1.3, 30); sfx('dig.cloth', v, .8, .8); if (by) { if (mine(by)) G.stats.saves++; say(by.name + ' ช่วย ' + v.name + ' ลงจากตะขอ', G.role === 'killer' ? 'bad' : 'good'); } }
+function hurt(s, how) {
+  if (s.prot > G.t || !standing(s) || s.mode === 'locker') return false; if (s.use || s.mode !== 'free') { if (s.v) s.v = null; free(s); } s.hp--; s.heal = 0; s.prot = G.t + C.protect; s.burst = G.t + C.burst; G.stats.hits++; sfx('game.player.hurt', s, 1, s.hp ? .96 : .82, 24); sfx('game.player.attack.strong', s, .9, .85); burst(16, s.x, s.y + 1.2, s.z, FXP.blood); if (mine(s)) { G.shake = .4; UI.flash(); }
+  if (s.hp === 0) { s.pose.play('downed_fall'); s.until = G.t + .7; s.bleed = Math.min(s.bleed, C.bleed); G.stats.downs++; sfx('damage.fallbig', s, .85, .78, 20); say(mine(s) ? 'คุณล้มแล้ว คลานหนีหาเพื่อน' : s.name + ' ล้มลง', G.role === 'killer' ? 'good' : 'bad'); G.k.tgt = null; } else { s.pose.play('injured_hit', .5); if (G.role === 'killer') say((how || 'ฟันโดน') + ' ' + s.name, 'good'); }
+  s.flee = G.t + 6; s.fl = null; return true;
+}
+function actK(k, o) {
+  if (!o || busy(k)) return; const p = o.p; k.swing = 0; if (p) k.a = dirTo(k, p);
+  switch (o.id) {
+    case 'pickup': lock(k, 'pickup', C.pickup, 'pickup'); k.job = o; p.until = G.t + C.pickup; p.healer = null; sfx('dig.cloth', k, .8, .65); sfx('mob.endermen.idle', k, .65, .55); break;
+    case 'hook': lock(k, 'hook', C.hook, 'hook'); k.job = o; { const s = [p.x + Math.sin(p.a) * 1.15, p.z + Math.cos(p.a) * 1.15]; if (Math.hypot(k.x - s[0], k.z - s[1]) < 2.8 && NAV.h[ci(s[0], s[1])] >= 0) { k.x = s[0]; k.z = s[1]; k.a = dirTo(k, p); } } break;
+    case 'release': dropCarry(false); lock(k, 'miss', .6); break;
+    case 'break': lock(k, 'break', C.breakT, 'break_pallet_fast'); k.job = o; p.busy = 1; sfx('mob.zombie.wood', p, 1, .78, 24); break;
+    case 'vault': startVault(k, p, C.kVault, 'vault', .8); break;
+    case 'kick': lock(k, 'kick', C.kickT, 'kick_gen'); k.job = o; break;
+    case 'search': lock(k, 'search', 1.15, 'pickup'); k.job = o; p.clip = 'killer_search'; p.ct = 0; sfx('random.door_open', p, .9, .7); break;
+    case 'close': props.hatch.open = false; say('ท่อหนีถูกปิด ประตูมีไฟแล้ว', 'bad'); power(); break;
+  }
+}
+function finishK(k) { // when a locked action ends
+  const o = k.job, m = k.mode; k.job = null; k.mode = 'free'; if (!o) return; const p = o.p;
+  if (m === 'pickup' && p.hp === 0 && alive(p) && p.mode === 'free') { k.carry = p; p.mode = 'carried'; p.wig = 0; p.use = null; p.pose.stop(); }
+  if (m === 'hook' && k.carry && !p.who) { const v = k.carry; k.carry = null; v.mode = 'hooked'; v.hookP = p; p.who = v; v.hooks++; v.hookT = C.hookPhase; v.hookAt = G.t; v.tries = 0; v.a = p.a; G.stats.hooks++; sfx('random.anvil_use', p, .85, .65, 40); sfx('mob.endermen.scream', null, .7, .65); sfx('block.bell.hit', null, .45, 1.45); burst(18, p.x, p.y + 2.2, p.z, FXP.blood); if (v.hooks >= 3) { die(v); } else say(`${v.name} ถูกแขวน (เฟส ${v.hooks}/3)`, G.role === 'killer' ? 'good' : 'bad'); k.patrol = null; k.after = G.t + 8; }
+  if (m === 'break' && p.st === 1) { p.st = 2; p.busy = 0; p.t = 0; p.clip = 'break'; p.ob.on = false; sfx('random.break', p, 1, .72, 24); sfx('dig.wood', p, 1, .55, 24); burst(26, p.x, p.y + .5, p.z, FXP.debris); }
+  if (m === 'kick' && !p.done) { p.prog = Math.max(0, p.prog - C.kick); p.reg = p.prog > 0; p.clip = 'damaged_kick'; p.ct = 0; sfx('random.anvil_land', p, 1, .48, 24); sfx('random.break', p, .9, .68); burst(20, p.x, p.y + 1, p.z, FXP.ember); for (const s of G.surv) if (s.use && s.use.p === p) free(s); }
+  if (m === 'search') { const v = p.who; if (v) { p.who = null; v.x = v.job.out[0]; v.z = v.job.out[1]; v.job = null; v.hp = 0; v.mode = 'carried'; k.carry = v; v.wig = 0; say('เจอ ' + v.name + ' ในตู้!', G.role === 'killer' ? 'good' : 'bad'); sfx('mob.endermen.scream', p, .9, .9); } else if (mine(k)) say('ตู้ว่าง'); }
+}
+function attack(k) { if (busy(k) || k.swing || k.cd > G.t) return; k.swing = G.t + C.swing; k.pose.play('attack', .85); k.hitDone = false; sfx('mob.skeleton.hurt', k, .3, .58); }
+function resolveSwing(k) {
+  if (!k.swing) return; let hit = null, best = 9; const fx_ = Math.sin(k.a), fz = Math.cos(k.a);
+  for (const s of G.surv) { if (!standing(s) || s.prot > G.t || s.mode === 'locker' || Math.abs(s.y - k.y) > 2.1) continue; const dx = s.x - k.x, dz = s.z - k.z, al = dx * fx_ + dz * fz, pe = Math.abs(dx * fz - dz * fx_), hug = Math.hypot(dx, dz) < 1.15 && al > -.25; if (!hug && (al < .1 || al > C.reach || pe > C.half)) continue; const sc = Math.max(0, al) + pe * 1.3; if (sc < best && [1.5, 1, .4].some((h) => clearLine(k.x, k.y + 1.6, k.z, s.x, s.y + h, s.z, .2))) { best = sc; hit = s; } }
+  if (hit) { k.swing = 0; hurt(hit); k.chaseT = 0; lock(k, 'wipe', k.carry ? 1 : C.wipe, 'attack_wipe'); k.pose.act.dur = k.carry ? 1 : C.wipe; } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : C.missCd; lock(k, 'miss', t, 'attack_miss'); }
+}
+function shoot(k, err = 0) {
+  if (busy(k) || k.gunCd > 0 || k.carry) return false; const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a), ex = k.x, ey = k.y + 1.55, ez = k.z; let stop = C.shotRange; for (let d = 1; d <= C.shotRange; d += .3) if (solidAt(ex + fx_ * d, ey - .1, ez + fz * d)) { stop = d; break; }
+  let hit = null, best = 99; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const dx = s.x - ex, dz = s.z - ez, al = dx * fx_ + dz * fz, pe = Math.hypot(dx * fz - dz * fx_, (s.y + 1.05 - ey) * .65); if (al < .8 || al > stop + .5 || pe > C.shotHalf) continue; if (al < best) { best = al; hit = s; } }
+  lock(k, 'skill', .8); k.pose.play('skill_shriek'); sfx('firework.blast', k, 1, 1.45, 44); sfx('random.explode', k, .72, 1.85, 44); const r = -Math.cos(a) * .3, rz = Math.sin(a) * .3, L = hit ? best : stop; G.tracer = { a: [ex + fx_ * .9 + r, ey - .15, ez + fz * .9 + rz], b: [ex + fx_ * L, ey - .2, ez + fz * L], t: .13 }; burst(8, ex + fx_ * 1.1 + r, ey - .1, ez + fz * 1.1 + rz, FXP.ember); burst(3, ex + fx_ * 1.1 + r, ey, ez + fz * 1.1 + rz, FXP.smoke); if (mine(k)) G.shake = .2; if (!hit && stop < C.shotRange) burst(8, ex + fx_ * (stop - .2), ey, ez + fz * (stop - .2), FXP.debris);
+  if (hit && hurt(hit, 'ยิงโดน')) { k.gunCd = C.shotCd; lock(k, 'wipe', 1.9); k.chaseT = 0; if (mine(hit)) say('โดนยิง!', 'bad'); } else { k.gunCd = C.shotMiss; if (mine(k)) say('ยิงพลาด'); } return true;
+}
+function lasso(k, err = 0) {
+  if (busy(k) || k.lassoCd > 0 || k.carry) return false; const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a); let stop = C.lassoRange; for (let d = 1; d <= stop; d += .3) if (solidAt(k.x + fx_ * d, k.y + 1.4, k.z + fz * d)) { stop = d; break; }
+  let hit = null, best = 99; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker' || s.mode === 'vault') continue; const dx = s.x - k.x, dz = s.z - k.z, al = dx * fx_ + dz * fz, pe = Math.abs(dx * fz - dz * fx_); if (al < 1.2 || al > stop + .6 || pe > C.lassoHalf) continue; if (al < best) { best = al; hit = s; } }
+  k.lassoCd = C.lassoCd; lock(k, 'skill', 1, 'skill_stalk'); sfx('random.bow', k, 1, .72, 24); G.lasso = { t: 0, v: hit, x: k.x + fx_ * stop, z: k.z + fz * stop, pull: false }; if (!hit && mine(k)) say('บ่วงพลาด'); return true;
+}
+function tickLasso(dt) { const L = G.lasso; if (!L) return; const k = G.k; L.t += dt; if (L.v && !L.pull && L.t > .3) { if (!standing(L.v) || L.v.mode === 'locker') { G.lasso = null; return; } L.pull = true; if (L.v.use || L.v.mode !== 'free') { L.v.v = null; free(L.v); } k.gunCd = Math.max(k.gunCd, 5); k.pose.play('lasso_pull', C.lassoPull); k.until = G.t + .5; sfx('leashknot.break', L.v, 1, .72, 24); say(mine(L.v) ? 'โดนบ่วงบาศ!' : 'บ่วงเกี่ยว ' + L.v.name, G.role === 'killer' ? 'good' : 'bad'); } if (L.pull) { const v = L.v, d = dist(k, v); if (d > 2.6) { const s = Math.min(d - 2.5, 6.5 * dt), a = dirTo(v, k); moveBody(v, Math.sin(a) * s, Math.cos(a) * s); } v.slow = G.t + .9; } if (L.t > (L.v ? .3 + C.lassoPull : .55)) G.lasso = null; }
+function power() { if (G.powered) return; G.powered = true; for (const g of props.gens) if (!g.done) g.reg = false; sfx('beacon.activate', null, .9, .9); sfx('block.bell.hit', null, .9, .7); say('ประตูทางออกมีไฟแล้ว!', G.role === 'killer' ? 'bad' : 'good'); }
+const barType = T.findIndex((t) => t.bars); function setGate(g, open) { const L = []; for (let x = -2; x <= 2; x++) for (let y = 2; y <= 5; y++) L.push([Math.floor(mapX(x)), y, Math.floor(g.bz)]); setBlocks(L, open ? 0 : barType); g.open = open; }
+
+// ---- continuous survivor work
+function workS(s, dt) {
+  const o = s.use; if (!o) return; const p = o.p; if (dist(s, p) > (o.id === 'heal' ? 2.4 : 3)) return free(s);
+  if (o.id === 'unhook') { if (!p.who) return free(s); if (G.t >= s.until) { const v = p.who; free(s); unhook(v, s); } return; }
+  if (o.id === 'repair') { if (p.done || G.powered) return free(s); p.reg = false; const n = p.users; p.prog += C.repair * (n > 1 ? .9 : 1) * dt; if (p.prog >= 100) genDone(p); }
+  if (o.id === 'heal') { if (p.hp >= 2 || !alive(p) || p.mode === 'hooked' || p.mode === 'carried' || (p.hp && (p.speed > .5 || p.v))) { if (p.healer === s) p.healer = null; return free(s); } p.healer = s; p.heal += C.heal * dt; if (p.heal >= 100) { p.heal = 0; p.hp = p.hp ? 2 : 1; p.healer = null; sfx('random.orb', p, .9, 1.35); sfx('random.levelup', p, .6, 1.35); say(`${p.name} ${p.hp === 2 ? 'หายดีแล้ว' : 'ลุกได้แล้ว'}`, G.role === 'killer' ? '' : 'good'); if (mine(s)) G.stats.saves++; return free(s); } if (Math.random() < dt * 1.2) sfx('step.cloth', p, .5, rnd(.9, 1.1)); }
+  if (o.id === 'gate') { p.prog += dt / C.gate * 100; if (p.prog >= 100 && !p.open) { setGate(p, true); if (!G.end) G.end = G.t + C.collapse; free(s); sfx('random.anvil_use', p, 1, .5, 60); sfx('random.door_open', p, 1, .5, 60); say(p.name + 'เปิดแล้ว!', G.role === 'killer' ? 'bad' : 'good'); } }
+  if (o.id === 'gate') return; s.sk -= dt; if (s.sk > 0) return;
+  if (!s.bot) { if (!G.skill) { const z = rnd(.45, .8); G.skill = { t: -.45, d: 1.15, z, w: .15, g: .045 }; sfx('note.bell', null, .9, 1.65); } } else skillResult(s, Math.random() < (mine(s) ? 1 : G.role === 'killer' ? .9 : G.L.skill) ? (Math.random() < .3 ? 2 : 1) : 0); if (s.bot) s.sk = rnd(5.5, 10);
+}
+function skillResult(s, r) {
+  const o = s.use; if (!o) return; const p = o.p, h = o.id === 'heal'; s.sk = h ? rnd(3.7, 6.5) : rnd(5.5, 10);
+  if (r) { if (h) p.heal += r === 2 ? 6 : 3; else if (r === 2) p.prog = Math.min(100, p.prog + C.great); if (mine(s)) { sfx(r === 2 ? 'note.chime' : 'note.hat', null, .9, r === 2 ? 1.85 : 1.45); if (r === 2) { sfx('random.levelup', null, .4, 1.6); G.stats.great++; } UI.badge(r); } if (!h && p.prog >= 100) genDone(p); return; }
+  if (mine(s)) UI.badge(0); if (h) { p.heal = Math.max(0, p.heal - 8); sfx('game.player.hurt', p, .95, 1); return; } p.prog = Math.max(0, p.prog - C.miss); p.clip = 'skillcheck_fail'; p.ct = 0; s.until = G.t + 1.2; s.pose.play('repair_fail'); sfx('random.explode', p, 1, 1.08, 40); sfx('random.fizz', p, .88, .75); burst(24, p.x, p.y + 1.1, p.z, FXP.ember); burst(8, p.x, p.y + 1, p.z, FXP.smoke); ping(p.x, p.z);
+}
+function genDone(p) { if (p.done) return; p.done = true; p.prog = 100; p.reg = false; for (const s of G.surv) if (s.use && s.use.p === p) free(s); G.need = Math.max(0, G.need - 1); G.stats.gens++; sfx('beacon.activate', p, 1, 1, 90); sfx('block.bell.hit', p, .9, .88, 90); sfx('random.levelup', p, 1, .82, 40); ping(p.x, p.z, 'gen'); burst(20, p.x, p.y + 2.5, p.z, FXP.ember); if (G.need > 0) say(`ปั่นไฟเสร็จ เหลืออีก ${G.need} เครื่อง`, G.role === 'killer' ? 'bad' : 'good'); else power(); }
+
+// ------------------------------------------------------------------ bot steering
+function follow(a, to, dt, killer, avoid) { // returns a wanted direction or null
+  a.pt -= dt; const moved = a.goal ? Math.hypot(a.goal.x - to.x, a.goal.z - to.z) : 99; if (!a.path || a.pt <= 0 || moved > 3) { a.path = findPath(a, to, killer, avoid); a.pi = 0; a.pt = rnd(.7, 1.1) + (dist(a, to) > 25 ? 1 : 0); a.goal = { x: to.x, z: to.z }; }
+  const P = a.path; if (!P || !P.length) return null; while (a.pi < P.length - 1 && Math.hypot(P[a.pi][0] - a.x, P[a.pi][1] - a.z) < .55) a.pi++;
+  let j = a.pi; for (let n = 1; n < 9 && a.pi + n < P.length; n++) { const q = P[a.pi + n]; if (Math.hypot(q[0] - P[a.pi + n - 1][0], q[1] - P[a.pi + n - 1][1]) > 1.6) break; if (straight(a.x, a.z, q[0], q[1])) j = a.pi + n; } if (j > a.pi) a.pi = j;
+  const q = P[a.pi], n = P[Math.min(a.pi + 1, P.length - 1)]; // obstacle ahead: vault or break
+  for (const w of [...props.windows, ...props.pallets]) { if (w.off || (!w.win && w.st !== 1)) continue; const ax = w.ax, bx = ax === 'z' ? 'x' : 'z', A0 = a[ax] - w[ax]; if (Math.abs(A0) > 1.6 || Math.abs(a[bx] - w[bx]) > (w.win ? .7 : 1.4)) continue; const beyond = (r) => r && (r[ax === 'x' ? 0 : 1] - w[ax]) * A0 < 0 && Math.abs(r[ax === 'x' ? 1 : 0] - w[bx]) < 1.6; if (beyond(q) || (Math.hypot(q[0] - a.x, q[1] - a.z) < .8 && beyond(n))) { a.path = null; if (killer) actK(a, w.win ? { id: 'vault', p: w } : { id: 'break', p: w }); else actS(a, { id: 'vault', p: w }); return null; } }
+  const d = Math.hypot(q[0] - a.x, q[1] - a.z); if (d < .12) return null; return Math.atan2(q[0] - a.x, q[1] - a.z);
+}
+function unstick(a, dt, want) { if (want !== null && a.speed > 1 && a.mv < .3) { a.stuck += dt; if (a.stuck > .5) { a.stuck = 0; a.path = null; a.side = G.t + .45; a.sa = rnd(Math.PI * 2); } } else a.stuck = Math.max(0, a.stuck - dt); return a.side > G.t ? a.sa : want; }
+
+function pickFlee(s) {
+  const k = G.k, best = { v: -1e9 }; const away = dirTo(k, s); const add = (x, z, b, o) => { const d = dist(s, { x, z }), kd = dist(k, { x, z }); if (d < 3 && !o) return; const cut = kd < d * 1.02 ? 14 : 0, tw = Math.cos(wrap(dirTo(s, { x, z }) - away)); const v = b - d * .55 + kd * .4 - cut + tw * 6 + rnd(4); if (v > best.v) { best.v = v; best.x = x; best.z = z; best.o = o; } };
+  for (const p of props.pallets) if (p.st === 0 && dist(s, p) < 34) add(p.x, p.z, 19, p); for (const w of props.windows) if (!w.off && dist(s, w) < 24) add(w.x, w.z, 10, w);
+  for (let i = 0; i < 12; i++) { const a = away + (i - 6) / 6 * 2.2, r = rnd(12, 22), x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; if (x > 12 && z > 14 && x < NX - 12 && z < NZ - 14 && NAV.h[ci(x, z)] >= 0) add(x, z, 2, null); }
+  if (best.o) { const p = best.o, n = p.ax, kd = k[n] - p[n], sd = s[n] - p[n]; best.side = Math.sign(sd) === Math.sign(kd) || Math.abs(sd) > 3 ? -Math.sign(kd || 1) : Math.sign(sd); if (Math.abs(sd) > 2.5) best.side = -Math.sign(sd); best[n] = p[n] + best.side * 1.9; } best.t = G.t + 7; return best;
+}
+function botSurvivor(s, dt) {
+  const k = G.k, d = dist(s, k); let want = null, run = true; s.think -= dt;
+  if (s.mode === 'hooked' || s.mode === 'carried' || s.mode === 'locker') { if (s.mode === 'locker' && (d > 18 || G.t > s.hideT)) actS(s, { id: 'exit' }); return { want, run }; }
+  if (s.hp === 0) { const h = G.surv.filter((o) => o !== s && standing(o)).sort((a, b) => dist(a, s) - dist(b, s))[0]; if (h && !s.healer && d > 6) want = follow(s, h, dt, false); return { want, run }; }
+  if (s.think <= 0) { s.think = rnd(.15, .3); const facing = Math.cos(wrap(dirTo(k, s) - k.a)) > .3, danger = !k.carry && k.mode !== 'stun' && ((d < 10 && canSee(k, s)) || d < 5 || (d < 17 && facing && k.speed > 1 && canSee(k, s))); if (danger) { s.sees += .25; if (s.sees > (G.role === 'killer' ? G.L.react : .3)) s.flee = G.t + (d < 14 ? 4 : 2.5); } else s.sees = 0; if (k.carry && d < 5) s.flee = Math.max(s.flee, G.t + 1); }
+  if (s.flee > G.t) { // run, use pallets and windows
+    if (s.use) free(s); s.job = null; if (busy(s)) return { want, run };
+    if (!s.fl || s.fl.t < G.t || (s.fl.o && s.fl.o.st >= 1)) s.fl = pickFlee(s); const f = s.fl, p = f.o; if (dist(s, f) < 1.1) { if (!p) s.fl = null; else if (p.win) { s.fl = null; } else if (!f.arr) f.arr = G.t; }
+    if (p && !p.win && p.st === 0) { const n = p.ax, side = Math.sign(s[n] - p[n]), kn = (k[n] - p[n]) * side, kd = dist(k, p); if (dist(s, p) < 2.2 && kn < .3 && kd < 3.4 && Math.abs(s[n] - p[n]) > .6 && Math.random() < dt * 9 * (G.role === 'killer' ? { easy: .35, normal: .7, hard: 1.2 }[G.level] : .75)) { actS(s, { id: 'drop', p }); s.fl = null; return { want: null, run }; } if (f.arr && (G.t - f.arr > 2.2 || kn > .8)) s.fl = null; }
+    if (s.fl) { want = follow(s, s.fl, dt, false, d > 2.5 ? k : null); if (s.fl && s.fl.arr && dist(s, s.fl) < .8) want = null; } if (want === null && !busy(s) && d < 6 && !(s.fl && s.fl.arr)) want = dirTo(k, s); return { want, run };
+  }
+  if (s.use || busy(s)) return { want, run }; if (s.healer && s.healer.use) return { want, run };
+  if (s.jobT < G.t || !s.job) { s.job = pickJob(s); s.jobT = G.t + rnd(3, 5); } const j = s.job; if (!j) return { want, run };
+  if (j.id === 'exit') { if (Math.abs(s.z - j.p.bz) < 4 && Math.abs(s.x - 88.5) < 2.2) return { want: j.p.s > 0 ? 0 : Math.PI, run }; return { want: follow(s, { x: 88.5 + rnd(-.3, .3), z: j.p.bz + j.p.s * 1.2 }, dt, false) ?? (j.p.s > 0 ? 0 : Math.PI), run }; }
+  if (j.id === 'wait') return { want, run }; const r = j.id === 'heal' ? 1.4 : j.id === 'hatch' ? 1.2 : 1.75; if (dist(s, j.p) < r) { const o = optionsS(s).find((q) => q.id === j.id && (q.p === j.p || q.id === 'hatch')); if (o) actS(s, o); else s.job = null; return { want: null, run }; }
+  if (j.id === 'heal' && j.p.bot && j.p.hp && j.p.flee < G.t && !j.p.use && dist(s, j.p) < 14) j.p.job = { id: 'wait' }, j.p.jobT = G.t + 1; want = follow(s, j.p, dt, false, d < 22 ? k : null); if (d < 16 && !canSee(k, s) && !k.tgt) run = false; return { want, run };
+}
+function pickJob(s) {
+  const k = G.k, o = G.surv.filter((v) => v !== s), taken = (id, p) => o.filter((v) => v.job && v.job.id === id && v.job.p === p).length + o.filter((v) => v.use && v.use.p === p && v.use.id !== 'heal' && !v.job).length;
+  if (props.hatch && props.hatch.open) return { id: 'hatch', p: props.hatch };
+  const hk = o.filter((v) => v.mode === 'hooked' && (dist(k, v) > 10 || v.hookT < 22)).sort((a, b) => dist(s, a) - dist(s, b))[0]; if (hk && !taken('unhook', hk.hookP) && !o.some((v) => v.bot && standing(v) && v.flee < G.t && dist(v, hk) < dist(s, hk) - 3) && (s.hp === 2 || hk.hookT < 45)) return { id: 'unhook', p: hk.hookP };
+  const og = props.gates.find((g) => g.open); if (og) { if (!o.some((v) => v.mode === 'hooked' && v.hookT > 15) || G.end - G.t < 45 || s.hp < 2) return { id: 'exit', p: og }; }
+  const dn = o.filter((v) => alive(v) && v.hp === 0 && v.mode === 'free' && dist(k, v) > 9).sort((a, b) => dist(s, a) - dist(s, b))[0]; if (dn && !taken('heal', dn) && dist(s, dn) < 60) return { id: 'heal', p: dn };
+  const ij = o.filter((v) => standing(v) && v.hp === 1 && v.mode !== 'locker' && v.flee < G.t && dist(s, v) < 22 && dist(k, v) > 18).sort((a, b) => dist(s, a) - dist(s, b))[0]; if (ij && !taken('heal', ij) && !s.healer) return { id: 'heal', p: ij };
+  if (G.powered && !og) { const g = [...props.gates].sort((a, b) => dist(s, a) - dist(k, a) * .6 - dist(s, b) + dist(k, b) * .6)[0]; return { id: 'gate', p: g }; }
+  if (!G.powered) { const g = props.gens.filter((g) => !g.done).map((g) => ({ g, v: dist(s, g) - g.prog * .4 + taken('repair', g) * 26 + (dist(k, g) < 16 ? 40 : 0) })).sort((a, b) => a.v - b.v)[0]; if (g) return { id: 'repair', p: g.g }; } return null;
+}
+function botKiller(k, dt) {
+  let want = null; if (busy(k)) return { want }; k.think -= dt; const L = G.L;
+  if (k.carry) { const h = props.hooks.filter((h) => !h.who).map((h) => [dist(k, h), h]).sort((a, b) => a[0] - b[0])[0]; if (!h) return { want }; if (h[0] < 2.2) { actK(k, { id: 'hook', p: h[1] }); return { want }; } return { want: follow(k, { x: h[1].x + Math.sin(h[1].a) * 1.2, z: h[1].z + Math.cos(h[1].a) * 1.2 }, dt, true) }; }
+  if (k.think <= 0) { k.think = .2; let b = null, bv = 1e9; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const d = dist(k, s); if (d > L.see) continue; const v = Math.cos(wrap(dirTo(k, s) - k.a)) > .35 || k.tgt === s || d < 5; if (!v || (d > 3 && !canSee(k, s))) continue; const q = d - (s.hp === 1 ? 5 : 0) - (k.tgt === s ? 6 : 0) + (s.prot > G.t + 1.5 ? 12 : 0); if (q < bv) { bv = q; b = s; } } if (b) { if (k.tgt !== b) { k.tgt = b; k.aimT = 0; } k.seenT = G.t; k.last = { x: b.x, z: b.z }; } else if (k.tgt) { if (!standing(k.tgt) || k.tgt.mode === 'locker' && G.t - k.seenT > 1.5) { k.lk = k.tgt.mode === 'locker' ? k.tgt.job.locker : null; k.tgt = null; } else if (G.t - k.seenT < 2.2 && k.tgt.speed > 4) k.last = { x: k.tgt.x, z: k.tgt.z }; else if (G.t - k.seenT > 5) k.tgt = null; } }
+  const dn = G.surv.filter((s) => s.hp === 0 && alive(s) && s.mode === 'free' && !(s.until > G.t)).sort((a, b) => dist(k, a) - dist(k, b))[0]; if (dn && (!k.tgt || dist(k, k.tgt) > 7 || dist(k, dn) < 4)) { if (dist(k, dn) < 1.8) actK(k, { id: 'pickup', p: dn }); else want = follow(k, dn, dt, true); return { want }; }
+  const s = k.tgt; if (s) {
+    const d = dist(k, s), los = d < 2 || canSee(k, s), to = dirTo(k, s); if (los && d < 3.1 && s.prot < G.t) { k.face = to; if (Math.abs(wrap(to - k.a)) < .4 && Math.random() < dt / Math.max(.05, L.react * .4)) attack(k); return { want: to }; }
+    if (los && d > 4 && d < 14.5 && k.gunCd <= 0 && s.prot < G.t) { k.aimT += dt; k.face = to; if (k.aimT > .55 * L.gun && Math.abs(wrap(to - k.a)) < .15) { shoot(k, (Math.random() + Math.random() - 1) * L.aim * 2 + (s.mv > 3 ? rnd(-.05, .05) : 0)); k.aimT = 0; return { want: null }; } return { want: to, slow: .6 }; } k.aimT = Math.max(0, k.aimT - dt); if (los && d > 4.5 && d < 10 && k.lassoCd <= 0 && k.gunCd > 3 && Math.abs(wrap(to - k.a)) < .12 && Math.random() < dt * 1.6) { lasso(k, (Math.random() + Math.random() - 1) * L.aim * 2); return { want: null }; }
+    want = los && d < 7 && straight(k.x, k.z, s.x, s.z) ? to : follow(k, k.last || s, dt, true); if (!los && k.last && dist(k, k.last) < 1.2 && G.t - k.seenT > 2.2) k.tgt = null; return { want };
+  }
+  if (k.lk) { const l = k.lk; if (dist(k, l) < 1.7) { k.lk = null; if (Math.random() < .55) actK(k, { id: 'search', p: l }); return { want }; } want = follow(k, { x: l.x + Math.sin(l.a) * 1.1, z: l.z + Math.cos(l.a) * 1.1 }, dt, true); if (want === null) k.lk = null; return { want }; }
+  if (!k.patrol) { const og = props.gates.filter(() => G.powered); const c = (og.length ? og : props.gens.filter((g) => !g.done)).map((g) => ({ g, v: dist(k, g) * .5 - g.prog * .35 + (k.lastP === g ? 130 : 0) + rnd(30) })).sort((a, b) => a.v - b.v)[0]; k.patrol = c ? c.g : props.gens[0]; }
+  const p = k.patrol; if (dist(k, p) < (p.noise ? 2.5 : 2.6)) { k.lastP = p; k.patrol = null; if (p.prog > 4 && !p.done && !p.reg && p.ct !== undefined) actK(k, { id: 'kick', p }); return { want }; } want = follow(k, p, dt, true); if (want === null && !busy(k) && k.path && !k.path.ok && dist(k, p) < 5) k.patrol = null; return { want };
+}
+
+// ------------------------------------------------------------------ one step of the match
+const IN = { x: 0, y: 0, yaw: 0, sneak: false, walk: false }; // from controls
+function stepActor(a, dt, want, sp, hard) {
+  const ox = a.x, oz = a.z; let t = want === null || want === undefined ? 0 : sp; a.speed = lerp(a.speed, t, Math.min(1, dt * (t > a.speed ? 14 : 18))); if (want !== null && want !== undefined) a.dir = want; if (a.speed > .05) moveBody(a, Math.sin(a.dir) * a.speed * dt, Math.cos(a.dir) * a.speed * dt);
+  if (a.y < a.gy) a.y = Math.min(a.gy, a.y + dt * 7); else if (a.y > a.gy) { a.vy += 26 * dt; a.y = Math.max(a.gy, a.y - a.vy * dt); if (a.y === a.gy) a.vy = 0; } else a.vy = 0; const m = Math.hypot(a.x - ox, a.z - oz); a.mv = lerp(a.mv, m / dt, .3); a.step += m;
+  if (a.step > 1.67 && a.y - a.gy < .1) { a.step = 0; a.foot = -a.foot; const n = T[V[vi(Math.floor(a.x), Math.max(0, Math.floor(a.y - .1)), Math.floor(a.z))]].name, id = /dirt|podzol|gravel|path|granite|andesite/.test(n) ? 'step.gravel' : /plank|log|wood|barrel|hay/.test(n) ? 'step.wood' : /moss|grass|mud|roots/.test(n) ? 'step.grass' : 'step.stone'; const q = a.killer ? 1.5 : a.sneak ? .15 : a.speed > 4 ? 1.1 : .4; sfx(id, mine(a) ? null : a, q * (id === 'step.gravel' ? 1.4 : id === 'step.grass' ? .35 : .6), rnd(.92, 1.06), a.killer ? 20 : 15); if (!a.killer && a.speed > 4.2 && a.hp) { const r = a.dir + Math.PI / 2; G.scratch.push({ x: a.x + Math.sin(r) * .16 * a.foot, y: a.gy + .025, z: a.z + Math.cos(r) * .16 * a.foot, a: a.dir, t: G.t }); } if (!a.killer && a.hp < 2 && Math.random() < .55) G.blood.push({ x: a.x + rnd(-.2, .2), y: a.gy + .022, z: a.z + rnd(-.2, .2), a: rnd(6), t: G.t, s: rnd(.07, .15) }); }
+}
+function step(dt) {
+  const g = G, k = g.k; g.t += dt; g.left -= dt; g.shake = Math.max(0, g.shake - dt); k.gunCd = Math.max(0, k.gunCd - dt); k.lassoCd = Math.max(0, k.lassoCd - dt); if (g.tracer && (g.tracer.t -= dt) <= 0) g.tracer = null; for (let i = g.pings.length - 1; i >= 0; i--) if ((g.pings[i].u -= dt) <= 0) g.pings.splice(i, 1); while (g.scratch.length && g.t - g.scratch[0].t > 6) g.scratch.shift(); while (g.blood.length && g.t - g.blood[0].t > 9) g.blood.shift();
+  // killer
+  if (k.until && g.t >= k.until) { k.until = 0; if (k.v) { k.x = k.v.x1; k.z = k.v.z1; k.gy = groundAt(k.x, k.z, GY + .5); k.y = k.gy; k.v = null; k.path = null; } finishK(k); }
+  { let r = k.bot ? botKiller(k, dt) : { want: IN.x || IN.y ? IN.yaw - Math.atan2(IN.x, IN.y) : null }; let sp = C.kRun * k.sp; if (!k.bot && IN.y < -.2) sp = C.kWalk * .8; if (r.slow) sp *= r.slow; if (k.carry) sp = C.kCarry; const mo = busy(k) ? k.mode : ''; const T0 = { stun: 0, pickup: 0, hook: 0, break: 0, kick: 0, vault: 0, search: 0, wipe: C.kWipe, miss: C.kMiss, skill: C.kSkill }[mo]; if (T0 !== undefined) sp = T0; else if (k.swing) { sp = C.kLunge; r.want = k.bot && k.tgt ? dirTo(k, k.tgt) : k.a; } else if (k.chaseT > C.bloodlust[0]) sp += k.chaseT > C.bloodlust[2] ? .6 : k.chaseT > C.bloodlust[1] ? .43 : .21; if (k.bot && T0 !== undefined && r.want === null && sp > 0 && k.dir !== undefined) r.want = k.dir;
+    if (k.bot) { r.want = unstick(k, dt, r.want); const f = k.face !== null ? k.face : r.want; k.face = null; if (f !== null && !['pickup', 'hook', 'break', 'kick', 'vault', 'stun', 'search'].includes(mo)) k.a = turn(k.a, f, dt * 9); } else if (!['pickup', 'hook', 'break', 'kick', 'vault', 'search'].includes(mo)) k.a = IN.yaw;
+    if (k.v) vaultMove(k, dt); else stepActor(k, dt, sp > 0 ? r.want : null, sp); resolveSwing(k); }
+  tickLasso(dt); for (const p of props.gens) p.users = 0; for (const s of g.surv) if (s.use && s.use.id === 'repair') s.use.p.users++;
+  let chase = false;
+  for (const s of g.surv) {
+    if (!alive(s)) continue; if (s.v && g.t >= s.until) { s.x = s.v.x1; s.z = s.v.z1; s.gy = s.y = groundAt(s.x, s.z, GY + .5); s.v = null; s.mode = 'free'; s.path = null; } if (s.mode === 'drop' && !busy(s)) s.mode = 'free';
+    if (s.mode === 'carried') { const c = Math.cos(k.a), n = Math.sin(k.a); s.x = k.x + c * .42; s.z = k.z - n * .42; s.y = k.y + 1.56; s.a = k.a; s.wig += (s.bot ? 3.6 : 2) * dt; if (s.wig >= 100 && k.mode !== 'hook') { dropCarry(true); lock(k, 'stun', 1.6, 'stun'); say(s.name + ' ดิ้นหลุด!', g.role === 'killer' ? 'bad' : 'good'); } continue; }
+    if (s.mode === 'hooked') { const h = s.hookP; s.x = h.x + Math.sin(h.a) * .48; s.z = h.z + Math.cos(h.a) * .48; s.y = h.y + .8; s.a = h.a; const res = g.surv.some((o) => o.use && o.use.id === 'unhook' && o.use.p === h); if (!res) s.hookT -= dt; if (s.hookT <= 0) { s.hooks++; if (s.hooks >= 3) die(s); else { s.hookT = C.hookPhase; s.tries = 3; say(`${s.name} เข้าสู่เฟส ${s.hooks}/3`, 'bad'); sfx('mob.wither.shoot', s, .6, .6, 40); } } if (s.bot && !s.tries && s.hooks === 1 && Math.random() < dt * .002) { unhook(s, null); say(s.name + ' หลุดเอง!'); } continue; }
+    if (s.hp === 0) { if (!s.healer || !s.healer.use) s.bleed -= dt; if (s.bleed <= 0) { die(s); continue; } if (k.job && k.job.p === s) { s.speed = 0; continue; } }
+    if (s.healer && (!s.healer.use || s.healer.use.p !== s)) s.healer = null; if (s.mode === 'locker') { if (s.bot) botSurvivor(s, dt); continue; }
+    let r = s.bot ? botSurvivor(s, dt) : { want: IN.x || IN.y ? IN.yaw - Math.atan2(IN.x, IN.y) : null, run: !IN.walk }; if (!s.bot && r.want !== null && s.use && s.use.id !== 'unhook') { free(s); G.skill = null; } if (!s.bot && s.healer && r.want !== null) { s.healer.use && free(s.healer); s.healer = null; }
+    s.sneak = !s.bot && IN.sneak && s.hp > 0; let sp = s.hp === 0 ? (busy(s) ? 0 : C.sCrawl) : s.sneak ? C.sSneak : r.run ? C.sRun : C.sWalk; if (s.burst > g.t && s.hp) sp = C.sRun * 1.35; if (s.slow > g.t) sp *= .3; if (s.use || s.mode === 'drop' || (busy(s) && s.hp)) sp = 0; if (s.bot) r.want = unstick(s, dt, r.want);
+    if (s.v) vaultMove(s, dt); else { stepActor(s, dt, sp ? r.want : null, sp); if (sp && r.want !== null) s.a = turn(s.a, r.want, dt * 12); else if (s.use) s.a = turn(s.a, dirTo(s, s.use.p), dt * 10); } if (s.use) workS(s, dt);
+    const d = dist(s, k); if (standing(s) && d < 13 && s.speed > 3 && !k.carry && canSee(k, s)) chase = true; if (props.gates.some((q) => q.open && (s.z - q.bz) * q.s > .6 && Math.abs(s.x - 88.5) < 4)) escape(s);
+  }
+  k.chaseT = chase ? k.chaseT + dt : Math.max(0, k.chaseT - dt * 3); g.chase = chase; if (chase && g.me === k) g.stats.chase += dt;
+  for (const p of props.gens) { p.t += dt; p.ct += dt; if (p.reg) { p.prog -= C.regress * dt; if (p.prog <= 0) { p.prog = 0; p.reg = false; } if (Math.random() < dt * 2) sfx('random.fizz', p, .36, .58); } if (['skillcheck_fail', 'damaged_kick'].includes(p.clip) && p.ct < 1.1) { /* one-shot */ } else p.clip = p.done ? 'running' : p.users ? 'repair_fast' : p.reg ? 'regress' : 'idle'; if (p.users || p.done) { p.chug -= dt; if (p.chug <= 0) { p.chug = p.done ? 1.1 : .95; p.alt = !p.alt; sfx(p.alt ? 'tile.piston.out' : 'tile.piston.in', p, p.done ? .2 : .42, p.alt ? .9 : .96, 18); if (!p.done && Math.random() < .5) sfx('block.blastfurnace.fire_crackle', p, .4, 1.1); } if (Math.random() < dt * (p.done ? .8 : 2)) burst(1, p.x + rnd(-.3, .3), p.y + 1.6, p.z, FXP.smoke); } if (p.reg && Math.random() < dt * 5) burst(2, p.x, p.y + 1, p.z, FXP.ember); }
+  for (const p of props.pallets) { p.t += dt; if (p.st === 1 && p.t > .5 && p.clip === 'drop') p.clip = 'idle_down'; if (p.busy && k.mode !== 'break') p.busy = 0; } for (const l of props.lockers) { l.ct += dt; if (l.clip !== 'idle' && l.clip !== 'occupied' && l.ct > (l.clip === 'killer_search' ? 1.15 : .75)) l.clip = l.who ? 'occupied' : 'idle'; } for (const s of g.surv) if (s.use && s.use.id === 'gate') s.use.p.users = g.t;
+  if (g.skill) { const q = g.skill, s = g.me; q.t += dt / q.d; if (!s.use) g.skill = null; else if (q.t > 1) { g.skill = null; skillResult(s, 0); } }
+  const live = g.surv.filter(alive); if (live.length === 1 && !props.hatch && !props.gates.some((q) => q.open)) { const h = D.hatches.map(([x, z]) => ({ x: mapX(x), z: mapZ(z), y: GY })).filter((h) => dist(h, k) > 25)[Math.random() * 3 | 0] || { x: mapX(-40), z: mapZ(-67), y: GY }; h.open = true; props.hatch = h; say('เหลือคนสุดท้าย ท่อหนีเปิดแล้ว!'); sfx('ambient.cave', null, .8, .9); }
+  if (g.end && g.t > g.end || g.left <= 0) for (const s of live) die(s); if (!g.over && !g.surv.some(alive)) g.over = g.t; if (!g.over && g.role === 'survivor' && !alive(g.me)) g.over = g.t;
+}
+function vaultMove(a, dt) { const v = a.v; v.t = Math.min(1, v.t + dt / v.d); const u = v.t * v.t * (3 - 2 * v.t); a.x = lerp(v.x0, v.x1, u); a.z = lerp(v.z0, v.z1, u); a.y = lerp(v.y0, GY, v.t) + Math.sin(Math.PI * v.t) * v.arc; a.gy = a.y; a.speed = 0; }
+function baseClip(a) {
+  if (a.killer) { if (a.carry) return a.mv > .6 ? 'carry_walk' : 'carry_idle'; return a.mv < .5 ? 'idle' : a.mv > 3 ? 'run' : 'walk'; }
+  if (a.mode === 'hooked') return 'hooked'; if (a.mode === 'carried') return 'carried'; if (a.hp === 0) return a.healer ? 'downed_being_healed' : a.mv > .2 ? 'downed_crawl' : 'downed_idle'; if (a.use) return a.use.id === 'repair' ? 'repair' : a.use.id === 'heal' ? 'heal_other' : 'open_gate'; if (a.healer) return 'being_healed'; const v = a.mv; if (a.sneak) return v > .3 ? 'sneak_walk' : 'sneak_idle';
+  if (a.hp === 1) return v < .4 ? 'injured_idle' : v > 3 ? 'injured_run' : 'injured_walk'; return v < .4 ? 'idle_tense' : v > 4.1 ? (a.flee > G.t && dist(a, G.k) < 8 && a.bot ? 'run_lookback' : 'run') : 'walk';
+}

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Dead by Daycraft</title>
+<meta name="claude:search" content="A playable 3D browser game in Thai set on a blocky Minecraft-style farm at night. One killer, The Outlaw, hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120b07;--ink:#f6e9d8;--dim:#c3ab91;--lamp:#f5a33b;--blood:#c22a20;--corn:#c8b45a;--panel:rgba(18,11,7,.84);--line:rgba(246,233,216,.2);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Chakra Petch","Noto Sans Thai",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}.px{image-rendering:pixelated}
+h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sans-serif;margin:0;color:var(--ink);text-shadow:0 .06em 0 #5d130d,0 .12em 24px #000}
+/* menu */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(16px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl));gap:14px;background:linear-gradient(0deg,rgba(18,11,7,.96) 22%,rgba(18,11,7,.5) 56%,rgba(18,11,7,0) 78%);overflow-y:auto;touch-action:pan-y}
+#menu>*{width:100%;max-width:470px}#menu p{margin:0;text-wrap:balance;color:var(--dim)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role{text-align:left;padding:12px 14px;min-height:92px;border-radius:6px;background:#33211a;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:1.35;color:#dcc8b2}
+.role b{font-size:21px;line-height:1.25;color:#fff}.role[aria-pressed=true]{background:var(--blood);color:#ffe3d6}.role.s[aria-pressed=true]{background:#5d6b26;color:#f2f3d2}
+.seg{display:flex;background:#2a1b14;border-radius:6px;overflow:hidden}.seg button{flex:1;min-height:44px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--ink);color:#1b100a;font-weight:700}
+.go{min-height:58px;border-radius:6px;background:var(--lamp);color:#1b0f05;font-weight:700;font-size:22px;flex:2}.go:active,.role:active{transform:translateY(1px)}
+.row{display:flex;gap:10px}.alt{min-height:48px;padding:0 16px;border-radius:6px;background:#33211a;flex:1}
+@media(min-aspect-ratio:1/1){#menu{background:linear-gradient(90deg,rgba(18,11,7,.95) 26%,rgba(18,11,7,.6) 46%,rgba(18,11,7,0) 66%);justify-content:safe center;padding-left:calc(5vw + var(--sl))}#menu>*{max-width:min(440px,50vw)}}
+@media(max-height:430px){#menu{gap:8px}.role{min-height:70px;padding:8px 12px;font-size:13px}.role b{font-size:18px}.go{min-height:48px;font-size:19px}#menu p{display:none}}
+/* sheets */
+.sheet{position:fixed;inset:0;background:rgba(10,6,4,.8);display:grid;place-items:center;padding:calc(14px + var(--st)) 16px calc(14px + var(--sb));z-index:9;overflow-y:auto;touch-action:pan-y}
+.sheet>div{width:100%;max-width:520px;background:#21150f;border-radius:8px;padding:20px}.sheet h2{font-size:27px;line-height:1.15;margin:0 0 10px}.sheet h3{font-size:17px;margin:14px 0 2px;color:var(--lamp)}.sheet p{margin:0 0 6px;color:#e2d0bb}.sheet .row{margin-top:16px}
+.sheet label{display:block;margin:12px 0 0}.sheet input[type=range]{width:100%;height:32px;accent-color:var(--lamp)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.nums div{line-height:1.2;font-size:14px;color:var(--dim)}.nums b{display:block;font-size:30px;color:var(--ink)}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#time{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));font-weight:700;font-size:21px;line-height:1;background:var(--panel);padding:8px 11px;border-radius:4px;font-variant-numeric:tabular-nums}
+#gens{position:absolute;left:calc(12px + var(--sl));top:calc(52px + var(--st));display:flex;align-items:center;gap:7px;background:var(--panel);padding:5px 10px;border-radius:4px;font-weight:600;font-size:15px}#gens img{width:20px}
+#pause{position:absolute;top:calc(8px + var(--st));left:50%;margin-left:-22px;width:44px;height:44px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:6px;height:20px;background:#fff;opacity:.8}
+#cards{position:absolute;right:calc(10px + var(--sr));top:calc(10px + var(--st));display:grid;gap:4px;width:154px}
+.card{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;background:var(--panel);padding:4px 6px;border-left:3px solid #6fa04a;font-size:14px;line-height:1.15}.card .f{position:relative;width:30px;height:30px}.card img{position:absolute;inset:0;width:100%;height:100%}.card small{display:block;font-size:13px;color:var(--dim)}.card.i{border-color:var(--lamp)}.card.d,.card.h{border-color:var(--blood);background:rgba(76,16,12,.85)}.card.x{opacity:.55;border-color:#666}.card u{display:block;height:4px;background:#000;text-decoration:none;margin-top:3px}.card u i{display:block;height:100%;background:var(--blood)}
+#log{position:absolute;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);display:grid;gap:4px;justify-items:center;width:min(60vw,460px);text-align:center}
+#log div{background:var(--panel);padding:4px 12px;border-radius:4px;font-weight:600;animation:pop .18s}#log .good{color:#d8e58a}#log .bad{color:#ff9a86}@keyframes pop{from{transform:translateY(-8px);opacity:0}}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;mix-blend-mode:difference}
+#prog{position:absolute;left:50%;bottom:calc(108px + var(--sb));transform:translateX(-50%);width:min(56vw,340px);text-align:center;font-weight:600;text-shadow:0 1px 3px #000}#prog .bar{height:12px;background:#000;border:2px solid #4b3a2c;margin-top:4px}#prog i{display:block;height:100%;background:var(--lamp)}
+#sk{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:min(78vw,430px);height:28px;background:#0c0705;border:3px solid #d9c6ac}#sk i{position:absolute;top:0;bottom:0}#sk .h{background:#8e7a62}#sk .g{background:#fff}#sk .n{width:5px;margin-left:-2px;top:-9px;bottom:-9px;background:#f0392b}#sk span{position:absolute;top:-34px;left:0;right:0;text-align:center;font-weight:700;text-shadow:0 1px 3px #000}
+#badge{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font-weight:700;font-size:26px;text-shadow:0 2px 0 #000}
+#red{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(170,14,8,.75));opacity:0}
+#heart{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(150,10,6,.9);opacity:0}
+#marks div{position:absolute;left:0;top:0;transform-origin:0 0;font-size:13px;line-height:1.1;font-weight:600;text-align:center;text-shadow:0 1px 2px #000,0 0 5px #000;width:64px;margin:-20px 0 0 -32px;white-space:nowrap}#marks img{width:22px;display:block;margin:0 auto 1px}
+#stick{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:3px solid rgba(255,255,255,.28);background:rgba(0,0,0,.2)}#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.55)}
+#btns{position:absolute;right:calc(14px + var(--sr));bottom:calc(16px + var(--sb));width:226px;height:216px}
+.b{position:absolute;border-radius:50%;background:rgba(20,12,8,.66);border:3px solid rgba(246,233,216,.5);display:grid;place-items:center;text-align:center;font-weight:700;font-size:14px;line-height:1.1;width:70px;height:70px;overflow:hidden}.b:active{background:rgba(245,163,59,.55)}.b svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;position:relative}.b s{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);text-decoration:none}.b em{position:absolute;font-style:normal;font-size:22px}
+#bA{right:0;bottom:0;width:98px;height:98px}#bA svg{width:44px;height:44px}#bG{right:110px;bottom:2px}#bL{right:92px;bottom:80px}#bU{right:0;bottom:112px;width:auto;min-width:98px;height:56px;border-radius:8px;padding:0 14px;background:var(--lamp);color:#1b0f05;border:0;font-size:17px;white-space:nowrap}#bU.w{background:rgba(20,12,8,.7);color:var(--ink)}#bS.on{background:var(--ink);color:#1b100a}
+#hud.sv #bA,#hud.sv #bG,#hud.sv #bL{display:none}#bS{display:none;right:0;bottom:0;width:78px;height:78px}#hud.sv #bS{display:grid}#hud.sv #bU{bottom:94px;height:76px;min-width:128px;font-size:19px}
+#hud.in>*:not(#intro):not(#pause){visibility:hidden}
+#keys{position:absolute;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);font-size:14px;color:var(--dim);background:var(--panel);padding:4px 12px;border-radius:4px;white-space:nowrap}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12vh;text-align:center;background:linear-gradient(transparent 55%,rgba(10,6,4,.85));pointer-events:none}#intro b{font:700 clamp(34px,8vw,66px)/1 "Pixelify Sans",sans-serif}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:var(--bg);z-index:20;padding:20px}#load .bar{height:10px;background:#33211a;width:min(70vw,360px);margin:auto}#load i{display:block;height:100%;width:5%;background:var(--lamp)}
+@media(max-width:560px){#cards{width:128px}.card{font-size:13px}#log{top:calc(178px + var(--st));width:84vw}#prog{bottom:calc(246px + var(--sb));width:70vw}#keys{display:none}}
+@media(max-height:430px){#btns{transform:scale(.86);transform-origin:100% 100%}#prog{bottom:calc(64px + var(--sb))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><h1>Dead by<br>Daycraft</h1><p id="lt" style="margin:0">กำลังโหลดเกม</p><div class="bar"><i id="lb"></i></div></div>
+<main id="menu" class="hide">
+  <h1>Dead by<br>Daycraft</h1>
+  <p>ฟาร์มร้างตอนเที่ยงคืน มีนักล่าหนึ่งคนกับผู้รอดชีวิตสี่คน</p>
+  <div class="roles"><button class="role k" id="rk" aria-pressed="true"><b>Killer</b>เล่นเป็น The Outlaw ล่าให้ครบสี่คน</button><button class="role s" id="rs" aria-pressed="false"><b>เซอร์</b>ปั่นไฟ 5 เครื่องแล้วหนีออกไป</button></div>
+  <div class="seg" id="lv" role="group" aria-label="ความยากของบอท"><button data-l="easy">ง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div>
+  <div class="row"><button class="go" id="go">เริ่มเล่น</button><button class="alt" id="how">วิธีเล่น</button></div>
+</main>
+<div id="hud" class="hide">
+  <div id="heart"></div><div id="red"></div><div id="marks"></div><div id="cross"></div>
+  <div id="time">10:00</div><div id="gens"><img class="px" id="gi" alt=""><span id="gt"></span></div><button id="pause" aria-label="หยุดเกม"><i></i><i></i></button>
+  <div id="cards"></div><div id="log" aria-live="polite"></div>
+  <div id="prog" class="hide"><span id="pt"></span><div class="bar"><i id="pb"></i></div></div>
+  <div id="sk" class="hide"><span>กดตอนเข็มถึงช่อง</span><i class="h"></i><i class="g"></i><i class="n"></i></div><div id="badge"></div>
+  <div id="stick" class="hide"><i></i></div>
+  <div id="btns"><button class="b hide" id="bU"></button>
+    <button class="b" id="bA" aria-label="โจมตี"><svg viewBox="0 0 24 24"><path d="M4 20l4-4M6 14l4 4M9 15L20 4v-0l-1 5-8 8z"/></svg></button>
+    <button class="b" id="bG" aria-label="ยิงปืน"><svg viewBox="0 0 24 24"><path d="M2 8h17v4h-7l-1 2H8l-2 6H2l2-8H2z"/></svg></button>
+    <button class="b" id="bL" aria-label="บ่วงบาศ"><svg viewBox="0 0 24 24"><ellipse cx="13" cy="8" rx="8" ry="5"/><path d="M6 11c-2 4 1 6-2 10"/></svg></button>
+    <button class="b" id="bS" aria-label="ย่อ">ย่อ</button></div>
+  <div id="keys"></div>
+  <div id="intro" class="hide"><b id="it"></b><span id="is"></span></div>
+</div>
+<div id="shHow" class="sheet hide"><div><h2>วิธีเล่น</h2>
+  <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีส้มจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า</p>
+  <h3>Killer</h3><p>ฟันหรือยิงเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย ปืนยิงไกล 16 บล็อก บ่วงบาศดึงเข้ามาได้จาก 11 บล็อก รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p>
+  <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
+  <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q ยิง E บ่วงบาศ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
+  <div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
+<div id="shPause" class="sheet hide"><div><h2>หยุดเกมชั่วคราว</h2>
+  <label for="sens">ความไวกล้อง</label><input type="range" id="sens" min="0.4" max="2.2" step="0.1"><label for="vol">เสียง</label><input type="range" id="vol" min="0" max="1" step="0.05">
+  <div class="row"><button class="go" id="res">เล่นต่อ</button><button class="alt" id="quit">ออกไปเมนู</button></div></div></div>
+<div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="nums" id="en"></div><div id="er"></div><div class="row"><button class="go" id="again">เล่นอีกรอบ</button><button class="alt" id="back">เมนู</button></div></div></div>
+<script src="assets.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
