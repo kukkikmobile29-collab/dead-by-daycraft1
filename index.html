@@ -5,9 +5,10 @@
 <title>Dead by Daycraft</title>
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="kit.css?v=10">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
+<link rel="stylesheet" href="kit.css?v=11">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=10', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=11', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--ink:#f2ead9;--dim:#b5aa9a;--gold:#ffd769;--red:#ff7a68;--grn:#b9dd84;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -56,6 +57,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.nums div{line-height:1.25;color:var(--dim);text-align:center}.nums b{display:block;font-size:32px;color:var(--ink);line-height:1.2}#er{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}#er div{display:flex;gap:8px;align-items:center;line-height:1.2}#er .f{flex:none}.f{position:relative;width:32px;height:32px}.f img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .warn{color:var(--red)!important;overflow-wrap:anywhere}#rl{display:grid;gap:6px}#rl div{display:flex;align-items:center;gap:8px;min-height:48px;padding-left:4px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}#rl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rl span{white-space:nowrap;color:var(--dim)}#rl button{min-height:44px;padding:0 12px;color:var(--gold);font-weight:700}
 #wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:4px 12px;text-align:center}
+#dl{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 8px 0 2px;margin-top:4px}#dl.hide{display:none}#gli{margin:4px 0;padding-left:24px}#gli li{padding:3px 0}#gli li::marker{color:var(--gold);font-weight:700}#gz{flex:1;min-height:48px;display:grid;place-content:center;color:inherit;text-decoration:none;text-align:center}#gs{color:var(--grn)}
 /* perks and items */
 #pp{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}#pw{display:flex;justify-content:center}#pw .pk{width:72px;height:72px;margin:0 -3px}.pk{position:relative;padding:0}.pk img{width:100%;height:100%;display:block;image-rendering:pixelated}.pk.nil{background:var(--nilp) center/88% no-repeat;image-rendering:pixelated}#pg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:2px;margin-top:6px}#pg2 .pk{aspect-ratio:1}#pg2 .pk:not(.on):not(.cur) img{filter:brightness(.62) saturate(.7)}.pk.cur img{filter:drop-shadow(0 0 0 var(--gold)) drop-shadow(2px 0 0 var(--gold)) drop-shadow(-2px 0 0 var(--gold))!important}.pk.on:after{content:"";position:absolute;right:8px;top:8px;width:10px;height:10px;background:var(--gold);box-shadow:0 0 0 2px #0a080a}
 #pi{display:flex;gap:8px;align-items:center;min-height:68px;line-height:1.3}#pi>span{flex:1}#pn{display:block;color:var(--gold)}#pd{color:#d9cfbf}#pe{min-height:44px;padding:0 8px;flex:none;font-weight:700}#ps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}#ps .pl{min-height:40px;padding:0 4px}
@@ -100,7 +102,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <canvas id="gl"></canvas>
 <main id="menu" class="hide">
   <div id="tags"></div>
-  <div id="tl"><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span></div></div>
+  <div id="tl"><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span></div><button class="pl hide" id="dl"><i class="ic" style="--i:var(--idown)"></i>ดาวน์โหลดเกม</button></div>
   <div id="tr"><button id="me" class="pl"><img id="mf" class="px" alt=""><span><b id="mn"></b><span>สกิน</span></span></button><button id="how" class="pl ib" aria-label="วิธีเล่น"><i class="ic" style="--i:var(--iquest)"></i></button><button id="cfg" class="pl ib" aria-label="ตั้งค่า"><i class="ic" style="--i:var(--igear)"></i></button></div>
   <p id="mnote" class="hide" role="alert"></p>
   <div id="dock">
@@ -147,18 +149,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div id="shRoom" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เล่นออนไลน์</h2><button class="pl" id="lx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><p id="ln" class="warn hide" role="alert"></p>
   <div class="row"><button class="go" id="qk">เล่นเลย</button><button class="pl" id="pv">เปิดห้องเฉพาะเพื่อน</button></div>
   <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div class="scr"><div id="rl"></div></div></div></div>
+<div id="shGet" class="sheet hide"><div><div class="hd"><h2 style="flex:1">ดาวน์โหลดเกม</h2><button class="pl" id="gx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr"><p id="gp"></p><p id="gw" class="warn hide">หน้านี้เปิดอยู่ในแอปอื่น เปิดลิงก์ใน Chrome หรือ Safari ก่อนแล้วค่อยติดตั้ง</p><ol id="gli"></ol><p id="gt2" class="hide">หรือโหลดไฟล์ ZIP แตกไฟล์แล้วเปิด index.html ก็เล่นได้</p><p id="gs" aria-live="polite"></p></div><div class="row"><button class="go hide" id="gb">ติดตั้งเกม</button><a class="pl hide" id="gz" rel="noopener">ไฟล์ ZIP สำหรับคอม</a></div></div></div>
 <div id="shPick" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เลือกด่าน</h2><button class="pl" id="px" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr"><div id="pg"></div></div></div></div>
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="assets.js?v=10"></script>
-<script src="engine.js?v=10"></script>
-<script src="skins.js?v=10"></script>
-<script src="game.js?v=10"></script>
-<script src="mori.js?v=10"></script>
-<script src="perks.js?v=10"></script>
-<script src="net.js?v=10"></script>
-<script src="edit.js?v=10"></script>
-<script src="main.js?v=10"></script>
+<script src="assets.js?v=11"></script>
+<script src="engine.js?v=11"></script>
+<script src="skins.js?v=11"></script>
+<script src="game.js?v=11"></script>
+<script src="mori.js?v=11"></script>
+<script src="perks.js?v=11"></script>
+<script src="net.js?v=11"></script>
+<script src="edit.js?v=11"></script>
+<script src="main.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

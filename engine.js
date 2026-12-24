@@ -19,6 +19,10 @@ async function unpackModel(d) { // back to what Model wants: v, i and one Int16A
   if (d.V) return d; const b = await unzip(d.z); let p = 0; const plane = (n, c, k) => { const N = n * c, o = new Int16Array(N); for (let j = 0; j < c; j++) { let v = 0; for (let i = 0; i < n; i++) { const q = j * n + i, u = b[p + q] | b[p + N + q] << 8; v = v + ((u >>> 1) ^ -(u & 1)) << 16 >> 16; o[i * c + j] = v * k; } } p += N * 2; return o; };
   d.V = plane(d.nv, 8, 1); d.I = plane(d.ni, 3, 1); d.C = {}; for (const k in d.an) d.C[k] = plane(d.an[k][0], d.bones.length * 12, 2); d.z = null; return d;
 }
+function faceSkin(d, player) { // box faces came in with left and right swapped inside every face: put the corners back, so hair and sleeves meet at the edges
+  const v = d.V, sw = (a, b, k) => { const t = v[a * 8 + k]; v[a * 8 + k] = v[b * 8 + k]; v[b * 8 + k] = t; };
+  for (let i = 0; i + 3 < d.nv; i += 4) { sw(i, i + 1, 4); sw(i + 2, i + 3, 4); const n = new Int8Array(v.buffer, v.byteOffset + i * 16 + 12, 3); if (player && n[1] < -90) { sw(i, i + 3, 5); sw(i + 1, i + 2, 5); } } return d;
+}
 const $ = (id) => document.getElementById(id), show = (e, v) => e.classList.toggle('hide', !v);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dbdc-' + k, JSON.stringify(v)); } catch (e) {} } };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
