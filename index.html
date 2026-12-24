@@ -5,9 +5,9 @@
 <title>Dead by Daycraft</title>
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="kit.css?v=8">
+<link rel="stylesheet" href="kit.css?v=9">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=8', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=9', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--ink:#f2ead9;--dim:#b5aa9a;--gold:#ffd769;--red:#ff7a68;--grn:#b9dd84;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -56,10 +56,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.nums div{line-height:1.25;color:var(--dim);text-align:center}.nums b{display:block;font-size:32px;color:var(--ink);line-height:1.2}#er{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}#er div{display:flex;gap:8px;align-items:center;line-height:1.2}#er .f{flex:none}.f{position:relative;width:32px;height:32px}.f img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .warn{color:var(--red)!important;overflow-wrap:anywhere}#rl{display:grid;gap:6px}#rl div{display:flex;align-items:center;gap:8px;min-height:48px;padding-left:4px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}#rl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rl span{white-space:nowrap;color:var(--dim)}#rl button{min-height:44px;padding:0 12px;color:var(--gold);font-weight:700}
 #wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:4px 12px;text-align:center}
+/* mori */
+#cine{position:fixed;inset:0;z-index:8;touch-action:none}#cn{position:absolute;inset:0;--c:#d42a22}#cn.k_hollow{--c:#8a45e0}#cn.k_yule_man{--c:#6fb2e6}#cn.k_outlaw{--c:#e09a35}#cd{position:absolute;inset:0;background:#000;opacity:0}#hud.cn>*:not(#pause){visibility:hidden}
+.lb{position:absolute;left:0;right:0;height:max(9%,30px);background:#000}.lb:first-of-type{top:0}.lb:last-of-type{bottom:0}#cs{position:absolute;left:0;right:0;bottom:calc(max(9%,30px) + 8px);margin:0 auto;padding:0 16px;max-width:620px;text-align:center;text-wrap:balance;text-shadow:2px 2px 0 #000,-2px 0 0 #000}
+#cc{position:absolute;left:calc(16px + var(--sl));bottom:24%;padding:4px 40px 6px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,rgba(6,4,6,.86) 60%,transparent);clip-path:inset(0 100% 0 0);line-height:1.2;text-shadow:2px 2px 0 #000}#cc.on{clip-path:inset(0);transition:clip-path .28s steps(9)}#cc b{display:block;font-size:32px}#cc span{color:var(--c);font-weight:700}
+#cf{position:absolute;inset:0;opacity:0;transition:opacity .25s}#cf.red,#cf.void,#cf.frost{opacity:.42;transition:none}#cf.red{background:#a3100c}#cf.void{background:#4a1590}#cf.frost{background:#a9d5f2}
+#mo{min-height:48px;flex:none;font-size:20px}
+/* moving the buttons around */
+#edl{position:fixed;inset:0;z-index:12;touch-action:none;background:rgba(6,4,6,.12)}#eb{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 2px #0a080a,inset 0 0 0 2px #0a080a;pointer-events:none}#ep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80vw);border:16px solid;border-image:var(--sh) 8 fill/16px stretch}#ep label{display:flex;align-items:center;gap:10px;min-height:40px}#ep label span{width:72px}#ep input{flex:1;height:36px;margin:0;-webkit-appearance:none;appearance:none;background:none;touch-action:none}#ep .row>*{min-height:44px;font-size:16px}#ep .hd .pl{width:auto;height:40px;padding:0 6px}#hud.ed #bU,#hud.ed #bM{display:grid!important;place-items:center}#hud.ed.sv #bM{display:none!important}#hud.ed>#log,#hud.ed>#marks,#hud.ed>#prog,#hud.ed>#sk,#hud.ed>#cross,#hud.ed>#keys{visibility:hidden}
 /* in a match */
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:2px 2px 0 #0a080a}#hud button{pointer-events:auto}
 #ob{position:absolute;left:calc(10px + var(--sl));top:calc(10px + var(--st));display:flex;gap:4px;align-items:stretch}#ob>div{padding:0 4px;display:flex;align-items:center;gap:6px;height:40px}#time{font-size:24px;font-weight:700}#gens img{width:24px;height:24px;image-rendering:pixelated}
-#pause{position:absolute;top:calc(8px + var(--st));left:50%;margin-left:-22px;width:44px;height:44px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:6px;height:20px;background:#fff;box-shadow:2px 2px 0 #0a080a}
+#pause{position:absolute;z-index:2;top:calc(8px + var(--st));left:50%;margin-left:-22px;width:44px;height:44px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:6px;height:20px;background:#fff;box-shadow:2px 2px 0 #0a080a}
 #cards{position:absolute;right:calc(10px + var(--sr));top:calc(10px + var(--st));display:grid;gap:4px;width:158px}
 .card{position:relative;display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center;line-height:18px;border:4px solid;border-image:var(--pl) 2/4px;background:var(--plb) 0 0/128px 64px;image-rendering:pixelated;padding:2px 2px 2px 8px}.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#5fae5a}.card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card small{display:block;font-size:16px;color:var(--dim)}.card.i:before{background:#f0a63a}.card.d:before,.card.h:before{background:#e8382c}.card.d,.card.h{border-image-source:var(--on);background-image:var(--onb)}.card.d small,.card.h small{color:#ffd8ce}.card.x{opacity:.6}.card.x:before{background:#777}.card u{display:block;height:4px;background:#1a0406;text-decoration:none}.card u i{display:block;height:100%;background:#ffb1a3}
 #log{position:absolute;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);display:grid;gap:2px;justify-items:center;width:min(50vw,460px);text-align:center}
@@ -71,16 +79,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #red{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(170,14,8,.75));opacity:0}#heart{position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(150,10,6,.9);opacity:0}
 #marks div{position:absolute;left:0;top:0;transform-origin:0 0;line-height:18px;text-align:center;width:120px;margin:-24px 0 0 -60px;white-space:nowrap}#marks img{width:24px;display:block;margin:0 auto;image-rendering:pixelated}
 #stick{position:absolute;width:128px;height:128px;margin:-64px;background:var(--stk) center/100% no-repeat;image-rendering:pixelated;opacity:.8}#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;background:var(--nub) center/100% no-repeat;image-rendering:pixelated}
-#btns{position:absolute;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb));width:226px;height:226px}
+#hud{--k:1;--rx:calc(10px + var(--sr));--by:calc(10px + var(--sb))}#btns{display:contents}
 .b{position:absolute;width:92px;height:92px;background:var(--dr) center/100% 100% no-repeat;display:grid;place-items:center;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.b:active,.b.on{background-image:var(--drp)}.b .ic{width:32px;height:32px;position:relative}.b s{position:absolute;left:0;right:0;bottom:0;background:rgba(6,4,6,.74);text-decoration:none}.b em{position:absolute;font-style:normal;font-size:24px;font-weight:700}
-#bA{right:0;bottom:0;width:124px;height:124px}#bA .ic{width:48px;height:48px}#bG{right:98px;bottom:0}#bL{right:67px;bottom:64px}#bU{position:absolute;right:0;bottom:130px;min-width:112px;min-height:56px;padding:0 6px;white-space:nowrap;font-size:20px}#bU.w{border-image:var(--pl) 4/12px;background:var(--plb) 0 0/128px 64px padding-box;font-size:16px}
-#hud.sv #bA,#hud.sv #bG,#hud.sv #bL{display:none}#bS{display:none;right:0;bottom:0;width:100px;height:100px;background-image:var(--dg)}#bS.on{background-image:var(--dgp)}#hud.sv #bS{display:grid}#hud.sv #bU{bottom:104px;min-height:72px;min-width:136px;font-size:24px}#hud.sv #bU.w{font-size:16px}
+#bA{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(124px*var(--k));height:calc(124px*var(--k))}#bA .ic{width:48px;height:48px}#bG{right:calc(var(--rx) + 98px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bL{right:calc(var(--rx) + 67px*var(--k));bottom:calc(var(--by) + 64px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bM{right:calc(var(--rx) + 136px*var(--k));bottom:calc(var(--by) + 64px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bM{background-image:var(--dp)}#bM:active{background-image:var(--drp)}#bU{position:absolute;min-width:112px;min-height:56px;padding:0 6px;white-space:nowrap;font-size:20px}#bU{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 130px*var(--k));}#bU.w{border-image:var(--pl) 4/12px;background:var(--plb) 0 0/128px 64px padding-box;font-size:16px}#hud.sv #bA,#hud.sv #bG,#hud.sv #bL,#hud.sv #bM{display:none}#bS{display:none;background-image:var(--dg)}#bS{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(100px*var(--k));height:calc(100px*var(--k))}#bS.on{background-image:var(--dgp)}#hud.sv #bS{display:grid}#hud.sv #bU{min-height:72px;min-width:136px;font-size:24px}#hud.sv #bU{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 104px*var(--k));}#hud.sv #bU.w{font-size:16px}
 #hud.in>*:not(#intro):not(#pause){visibility:hidden}
 #keys{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);color:var(--dim);background:rgba(6,4,6,.62);padding:0 8px;white-space:nowrap}
 #intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12vh;text-align:center;pointer-events:none;background:linear-gradient(transparent 60%,rgba(6,4,6,.8))}#intro b{font-size:clamp(40px,8vw,64px);line-height:1.1;text-shadow:4px 4px 0 #5a0a0d}
 #load{position:fixed;inset:0;background:#0c090b;z-index:20}#lp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62;-webkit-mask:linear-gradient(#000 40%,transparent 92%);mask:linear-gradient(#000 40%,transparent 92%)}#load>.logo{position:absolute;left:50%;top:44%;transform:translate(-50%,-60%)}#lb2{position:absolute;left:calc(20px + var(--sl));right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));text-shadow:2px 2px 0 #000}#lm{display:block;font-size:32px;line-height:1.3}
 @media(max-width:560px){#cards{width:146px}#log{top:calc(214px + var(--st));width:84vw}#prog{bottom:calc(250px + var(--sb));width:70vw}#keys{display:none}#ob{display:grid}}
-@media(max-height:430px){#btns{transform:scale(.88);transform-origin:100% 100%}#prog{bottom:calc(64px + var(--sb))}#side{gap:4px}}
+@media(max-height:430px){#hud{--k:.88}#prog{bottom:calc(64px + var(--sb))}#side{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -100,7 +107,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <section id="side" class="hide"><div class="hd"><h2 id="sh2"></h2><button class="pl" id="sx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div>
     <div id="ss" class="scr"><div id="sg"></div></div>
     <div id="sf"><input class="slot" type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ชื่อของคุณ" aria-label="ชื่อของคุณ"><div class="row"><button class="go" id="up">เพิ่มสกิน</button><button class="pl" id="arm"></button><button class="pl" id="del">ลบ</button></div><p id="sn" aria-live="polite"></p></div>
-    <div id="kl" class="scr"></div><input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/*" class="hide"></section>
+    <div id="kl" class="scr"></div><button class="go" id="mo">ดูโมริ</button><input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/*" class="hide"></section>
 </main>
 <div id="hud" class="hide">
   <div id="heart"></div><div id="red"></div><div id="marks"></div><div id="cross"></div>
@@ -110,22 +117,23 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <div id="sk" class="hide"><span>กดตอนเข็มถึงช่อง</span><i class="h"></i><i class="g"></i><i class="n"></i></div><div id="badge"></div>
   <div id="stick" class="hide"><i></i></div>
   <div id="btns"><button class="go hide" id="bU"></button>
-    <button class="b" id="bA" aria-label="โจมตี"><i class="ic" style="--i:var(--sword)"></i></button><button class="b" id="bG"><i class="ic"></i></button><button class="b" id="bL"><i class="ic"></i></button>
+    <button class="b" id="bA" aria-label="โจมตี"><i class="ic" style="--i:var(--sword)"></i></button><button class="b hide" id="bM" aria-label="โมริ"><i class="ic" style="--i:var(--iskull)"></i></button><button class="b" id="bG"><i class="ic"></i></button><button class="b" id="bL"><i class="ic"></i></button>
     <button class="b" id="bS" aria-label="ย่อ"><i class="ic" style="--i:var(--isneak)"></i></button></div>
   <div id="wait" class="pl hide">สัญญาณขาด กำลังรอเจ้าของห้อง</div>
   <div id="keys"></div>
   <div id="intro" class="hide"><b id="it"></b><span id="is"></span></div>
 </div>
 <div id="shHow" class="sheet hide"><div><h2>วิธีเล่น</h2><div class="scr">
-  <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีแดงจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า</p>
-  <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ</p>
+  <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีแดงจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า อยากย้ายหรือย่อขยายปุ่ม ให้เข้าตั้งค่าแล้วกดจัดปุ่มเอง</p>
+  <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย เซอร์ที่เคยโดนแขวนสองครั้งหรือเหลือคนสุดท้าย พอล้มแล้วกดปุ่มกะโหลกเพื่อทำโมริได้ แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
   <h3>สกิน</h3><p>แตะรูปหน้าของคุณมุมขวาบน แล้วเลือกไฟล์สกิน Minecraft จากเครื่อง ใช้ได้ตั้งแต่ 64×64 ถึง 512×512 ทั้งแขนปกติและแขนเรียว ใส่ตอนเล่นเป็นเซอร์ และเพื่อนในห้องเห็นด้วย</p>
   <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
-  <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
+  <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 R โมริ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   </div><div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet hide"><div><h2 id="pz"></h2>
   <label><span>ความไวกล้อง</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label><span>เสียง</span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <button class="pl" id="lay">จัดปุ่มเอง</button>
   <button class="pl" id="oth"></button>
   <div class="row"><button class="go" id="res"></button><button class="pl" id="quit">ออกไปล็อบบี้</button></div></div></div>
 <div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="scr"><div class="nums" id="en"></div><div id="er"></div></div><div class="row"><button class="go" id="again"></button><button class="pl" id="back"></button></div></div></div>
@@ -133,12 +141,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <div class="row"><button class="go" id="qk">เล่นเลย</button><button class="pl" id="pv">เปิดห้องเฉพาะเพื่อน</button></div>
   <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div class="scr"><div id="rl"></div></div></div></div>
 <div id="shPick" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เลือกด่าน</h2><button class="pl" id="px" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr"><div id="pg"></div></div></div></div>
+<div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
+<div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="assets.js?v=8"></script>
-<script src="engine.js?v=8"></script>
-<script src="skins.js?v=8"></script>
-<script src="game.js?v=8"></script>
-<script src="net.js?v=8"></script>
-<script src="main.js?v=8"></script>
+<script src="assets.js?v=9"></script>
+<script src="engine.js?v=9"></script>
+<script src="skins.js?v=9"></script>
+<script src="game.js?v=9"></script>
+<script src="mori.js?v=9"></script>
+<script src="net.js?v=9"></script>
+<script src="edit.js?v=9"></script>
+<script src="main.js?v=9"></script>
 </body>
 </html>
