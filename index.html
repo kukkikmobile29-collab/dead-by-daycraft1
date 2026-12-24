@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=15">
+<link rel="stylesheet" href="kit.css?v=16">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=15', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=16', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--ink:#f2ead9;--dim:#b5aa9a;--gold:#ffd769;--red:#ff7a68;--grn:#b9dd84;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -75,6 +75,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #cc{position:absolute;left:calc(16px + var(--sl));bottom:24%;padding:4px 40px 6px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,rgba(6,4,6,.86) 60%,transparent);clip-path:inset(0 100% 0 0);line-height:1.2;text-shadow:2px 2px 0 #000}#cc.on{clip-path:inset(0);transition:clip-path .28s steps(9)}#cc b{display:block;font-size:32px}#cc span{color:var(--c);font-weight:700}
 #cf{position:absolute;inset:0;opacity:0;transition:opacity .25s}#cf.red,#cf.void,#cf.frost{opacity:.42;transition:none}#cf.red{background:#a3100c}#cf.void{background:#4a1590}#cf.frost{background:#a9d5f2}
 #mo{min-height:48px;flex:none;font-size:20px}
+/* shader packs */
+#shl,#shp{display:grid;gap:6px;margin:6px 0}#shl div{display:flex;gap:6px}#shl .pl{min-height:48px;padding:0 10px;text-align:left}#shl .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#shp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#shp .pl{min-height:44px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}#sha{width:100%;min-height:48px}
 /* moving the buttons around */
 #edl{position:fixed;inset:0;z-index:12;touch-action:none;background:rgba(6,4,6,.12)}#eb{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 2px #0a080a,inset 0 0 0 2px #0a080a;pointer-events:none}#ep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80vw);border:16px solid;border-image:var(--sh) 8 fill/16px stretch}#ep label{display:flex;align-items:center;gap:10px;min-height:40px}#ep label span{width:72px}#ep input{flex:1;height:36px;margin:0;-webkit-appearance:none;appearance:none;background:none;touch-action:none}#ep .row>*{min-height:44px;font-size:16px}#ep .hd .pl{width:auto;height:40px;padding:0 6px}#hud.ed #bU,#hud.ed #bM{display:grid!important;place-items:center}#hud.ed.sv #bM{display:none!important}#hud.ed>#log,#hud.ed>#marks,#hud.ed>#prog,#hud.ed>#sk,#hud.ed>#cross,#hud.ed>#keys{visibility:hidden}
 /* in a match */
@@ -144,13 +146,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h3>เพิร์คและไอเทม</h3><p>ใส่เพิร์คได้ 4 ช่องแยกฝั่ง Killer กับเซอร์ กดปุ่มเพิร์คในล็อบบี้ ในด่านมีหีบ 6 ใบ เซอร์ค้นแล้วได้ไอเทมสุ่ม พกได้ทีละชิ้น แตะปุ่มไอเทมเพื่อใช้ ถ้าเห็นโทเท็มติดไฟ ให้ล้างเพื่อหยุดคำสาปของ Killer</p>
   <h3>สกิน</h3><p>แตะรูปหน้าของคุณมุมขวาบน แล้วเลือกไฟล์สกิน Minecraft จากเครื่อง ใช้ได้ตั้งแต่ 64×64 ถึง 512×512 ทั้งแขนปกติและแขนเรียว ใส่ตอนเล่นเป็นเซอร์ และเพื่อนในห้องเห็นด้วย</p>
   <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
+  <h3>Shader</h3><p>ใช้ shader pack ของ Minecraft Java ได้ เข้าตั้งค่า กด Shader แล้วเลือกไฟล์ .zip เห็นเฉพาะเครื่องของคุณ ถ้ากระตุกให้ลดความคมหรือระดับกราฟิก</p>
   <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 (เซอร์ Q ไอเทม E Dead Hard) R โมริ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   </div><div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet hide"><div><h2 id="pz"></h2>
   <label><span>ความไวกล้อง</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label><span>เสียง</span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
-  <button class="pl" id="lay">จัดปุ่มเอง</button>
+  <div class="row"><button class="pl" id="lay">จัดปุ่มเอง</button><button class="pl" id="shb"></button></div>
   <button class="pl" id="fpb"></button><button class="pl" id="oth"></button><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p>
   <div class="row"><button class="go" id="res"></button><button class="pl" id="quit">ออกไปล็อบบี้</button></div></div></div>
+<div id="shShd" class="sheet hide"><div><div class="hd"><h2 style="flex:1">Shader จาก Minecraft Java</h2><button class="pl" id="shx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr">
+  <p id="shn" aria-live="polite"></p><div id="shl"></div><button class="go" id="sha">เพิ่มไฟล์ shader (.zip)</button>
+  <div id="sho"><h3>เวลาในด่าน</h3><div class="row" id="sht"></div><label><span>ความสว่าง</span><input type="range" id="shbr" min="0.8" max="2.4" step="0.1"></label><h3>ความคมของภาพ</h3><div class="row" id="shr"></div><h3 id="shph">ระดับกราฟิกของ shader</h3><div id="shp"></div></div>
+  <h3>หา shader ได้ที่ไหน</h3><p>โหลด .zip จาก modrinth.com/shaders หรือ CurseForge แล้วเพิ่มได้เลย ไม่ต้องแตกไฟล์ ตัวที่ลองแล้วใช้ได้คือ Complementary, MakeUp Ultra Fast, Super Duper Vanilla และ Photon มือถือให้เริ่มจาก MakeUp ตัวที่บังคับใช้ compute shader จะเปิดในเบราว์เซอร์ไม่ได้</p></div></div></div>
+<input type="file" id="shf" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" class="hide">
 <div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="scr"><div class="nums" id="en"></div><div id="er"></div></div><div class="row"><button class="go" id="again"></button><button class="pl" id="back"></button></div></div></div>
 <div id="shRoom" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เล่นออนไลน์</h2><button class="pl" id="lx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><p id="ln" class="warn hide" role="alert"></p>
   <div class="row"><button class="go" id="qk">เล่นเลย</button><button class="pl" id="pv">เปิดห้องเฉพาะเพื่อน</button></div>
@@ -161,15 +169,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="assets.js?v=15"></script>
-<script src="engine.js?v=15"></script>
-<script src="skins.js?v=15"></script>
-<script src="game.js?v=15"></script>
-<script src="mori.js?v=15"></script>
-<script src="perks.js?v=15"></script>
-<script src="net.js?v=15"></script>
-<script src="edit.js?v=15"></script>
-<script src="main.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="assets.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="skins.js?v=16"></script>
+<script src="game.js?v=16"></script>
+<script src="mori.js?v=16"></script>
+<script src="perks.js?v=16"></script>
+<script src="net.js?v=16"></script>
+<script src="edit.js?v=16"></script>
+<script src="main.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="shui.js?v=16"></script>
 </body>
 </html>
