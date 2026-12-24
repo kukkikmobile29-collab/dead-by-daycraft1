@@ -216,9 +216,18 @@ class Model {
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.BYTE, true, 16, 12); gl.bindVertexArray(null);
   }
-  sample(clip, t, o) { // 3x4 row matrices per bone
-    const a = this.an[clip] || this.an[Object.keys(this.an)[0]], x = Math.max(0, t) * a.f; let i, j, u; if (a.loop) { const q = x % a.n; i = Math.floor(q); j = (i + 1) % a.n; u = q - i; } else { i = Math.min(Math.floor(x), a.n - 1); j = Math.min(i + 1, a.n - 1); u = x - i; if (u > 1) u = 1; }
-    const S = this.nb * 12, p = i * S, q = j * S, m = a.m; for (let b = 0; b < this.nb; b++) { const s = b * 12; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) { const k = s + r * 3 + c; o[s + r * 4 + c] = (m[p + k] + (m[q + k] - m[p + k]) * u) / 8192; } const k = s + 9 + r; o[s + r * 4 + 3] = (m[p + k] + (m[q + k] - m[p + k]) * u) / 128; } } return o;
+  sample(clip, t, o) { // 3x4 row matrices per bone, on a smooth curve through the stored frames
+    const a = this.an[clip] || this.an[Object.keys(this.an)[0]], n = a.n, e = (n - 1) / a.f; let x = Math.max(0, t), i, j, h, k, u;
+    if (a.loop) { const D_ = a.dur > e + .2 / a.f ? a.dur : n / a.f; x %= D_; i = Math.min(Math.floor(x * a.f), n - 1); u = i === n - 1 ? (x - e) / (D_ - e) : x * a.f - i; j = (i + 1) % n; h = (i + n - 1) % n; k = (i + 2) % n; } // the last step back to the start is as long as it really is
+    else { x *= a.f; i = Math.min(Math.floor(x), n - 1); j = Math.min(i + 1, n - 1); h = Math.max(0, i - 1); k = Math.min(j + 1, n - 1); u = Math.min(1, x - i); }
+    const u2 = u * u, u3 = u2 * u, w0 = (-u3 + 2 * u2 - u) / 2, w1 = (3 * u3 - 5 * u2 + 2) / 2, w2 = (-3 * u3 + 4 * u2 + u) / 2, w3 = (u3 - u2) / 2, S = this.nb * 12, p = i * S, q = j * S, y = h * S, z = k * S, m = a.m, at = (c) => m[y + c] * w0 + m[p + c] * w1 + m[q + c] * w2 + m[z + c] * w3;
+    for (let b = 0; b < this.nb; b++) { const s = b * 12; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[s + r * 4 + c] = at(s + r * 3 + c) / 8192; o[s + r * 4 + 3] = at(s + 9 + r) / 128; } } return o;
+  }
+  calm(clip) { // takes the sudden jerk out of a standing loop: the frames around it become one slow move
+    const a = this.an[clip]; if (!a || !a.loop) return; const S = this.nb * 12, n = a.n, m = a.m = a.m.slice(), bad = [];
+    for (let i = 0; i < n; i++) { let top = 0; const p = i * S, q = (i + 1) % n * S; for (let b = 0; b < S; b += 12) { let t = 0; for (let c = 0; c < 9; c++) t += m[p + b + c] * m[q + b + c]; top = Math.max(top, Math.acos(clamp((t / 67108864 - 1) / 2, -1, 1))); } if (top * a.f > .8) bad.push(i); }
+    if (!bad.length || bad.length > n / 3) return; const G_ = []; for (const i of bad) { const g = G_[G_.length - 1]; if (g && i - g[1] < 6) g[1] = i; else G_.push([i, i]); }
+    for (const [f, l] of G_) { const A0 = Math.max(0, f - 2), B0 = Math.min(n - 1, l + 3); for (let i = A0 + 1; i < B0; i++) { let u = (i - A0) / (B0 - A0); u = u * u * (3 - 2 * u); for (let c = 0; c < S; c++) m[i * S + c] = m[A0 * S + c] + (m[B0 * S + c] - m[A0 * S + c]) * u; } } return G_;
   }
 }
 class Pose { // plays one clip at a time and cross-fades from whatever was showing
@@ -227,7 +236,7 @@ class Pose { // plays one clip at a time and cross-fades from whatever was showi
   stop() { this.act = null; this.seq++; }
   update(dt, base, rate = 1) {
     this.t += dt * rate; if (this.act) { this.act.t += dt; if (this.act.t >= this.act.dur) this.act = null; }
-    const c = this.act ? this.act.clip : base, id = this.act || base; if (id !== this.id) { this.f.set(this.o); this.bl = this.id === undefined ? 1 : 0; this.id = id; if (!this.act && this.clip !== base) this.t = 0; this.clip = c; }
+    const c = this.act ? this.act.clip : base, id = this.act || base; if (id !== this.id) { this.f.set(this.o); this.bl = this.id === undefined ? 1 : 0; this.id = id; if (!this.act && this.base !== base) { const o = this.m.an[this.base], w = this.m.an[base]; this.t = o && w && o.loop && w.loop && /walk|run/.test(this.base) && /walk|run/.test(base) ? this.t % o.dur / o.dur * w.dur : 0; } if (!this.act) this.base = base; this.clip = c; }
     this.m.sample(c, this.act ? this.act.t * this.act.rate : this.t, this.o); if (this.bl < 1) { this.bl = Math.min(1, this.bl + dt / .14); const u = this.bl * this.bl * (3 - 2 * this.bl); for (let i = 0; i < this.o.length; i++) this.o[i] = this.f[i] + (this.o[i] - this.f[i]) * u; }
   }
   point(b, p, x, y, z, a) { const o = this.o, s = b * 12, q = [0, 1, 2].map((r) => (o[s + r * 4] * p[0] + o[s + r * 4 + 1] * p[1] + o[s + r * 4 + 2] * p[2] + o[s + r * 4 + 3]) * MS), c = Math.cos(a), n = Math.sin(a); return [x + c * q[0] + n * q[2], y + q[1], z - n * q[0] + c * q[2]]; }

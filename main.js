@@ -21,7 +21,7 @@ async function loadMap(id, bar) { // swaps the whole map: blocks, light, texture
   if (cur.map === id) return; await bar(50, id === 'lobby' ? 'กำลังไปที่กองไฟ' : 'กำลังโหลดด่าน'); await mapFile(id); const m = window.MAPS[id]; await bar(65); cur.map = null; props = null; await decodeMap(m); floodLight(); await bar(75, 'กำลังวางบล็อก'); await loadTiles(); layChunks(); addFire(m.fire); const [x, z, a] = D.spot; MENU.x = mapX(x); MENU.z = mapZ(z); MENU.a = Math.PI - a * Math.PI / 180;
   meshNear(MENU.x + Math.sin(MENU.a + Math.PI) * 14, MENU.z + Math.cos(MENU.a + Math.PI) * 14, 27); buildProps(); cur.map = id; await bar(100);
 }
-const waking = {}; const wake = (id) => waking[id] || (waking[id] = (async () => { await kidFile(id); const [d, img] = await Promise.all([unpackModel(window.KILLERS[id]), loadImg(window.KILLERS[id].tex)]); if (id === 'suit_axe') faceSkin(d); M[id] = new Model(d); M[id].eyes = d.eyes; texOf[id] = tex2D(img, id === 'hollow' || id === 'suit_axe', true); })().catch((e) => { delete waking[id]; throw e; }));
+const waking = {}; const wake = (id) => waking[id] || (waking[id] = (async () => { await kidFile(id); const [d, img] = await Promise.all([unpackModel(window.KILLERS[id]), loadImg(window.KILLERS[id].tex)]); if (id === 'suit_axe') faceSkin(d); M[id] = new Model(d); M[id].calm('idle'); M[id].eyes = d.eyes; texOf[id] = tex2D(img, id === 'hollow' || id === 'suit_axe', true); })().catch((e) => { delete waking[id]; throw e; }));
 async function loadKiller(id, bar) { if (!M[id]) { await bar(30, 'กำลังปลุก ' + KIT[id].name); await wake(id); } cur.kid = id; }
 let busyLoad = 0, queue = Promise.resolve();
 const overlay = (s, p) => { show($('load'), !!s); if (s) { $('lt').textContent = s; $('lb').style.width = (p ?? 100) + '%'; } };
