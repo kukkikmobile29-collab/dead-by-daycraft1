@@ -1,17 +1,20 @@
 // Rendering, world data, collision and sound. All positions use map array coordinates: 1 unit = 1 block, ground top at y = 2.
 'use strict';
-const A = window.ASSETS;
+const A = window.ASSETS, VQ = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
 const bytes = (s) => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const wrap = (a) => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
 // ------------------------------------------------------------------ world
-const NX = A.map.nx, NY = A.map.ny, NZ = A.map.nz, N3 = NX * NY * NZ;
+// One map is in memory at a time; loadMap in main.js fills these.
+const NX = 176, NZ = 180; let NY = 1, N3 = NX * NZ, W = null, D = null; // W: tiles, block types, fog. D: where the generators, pallets and so on stand
 const unrle = (s) => { const b = bytes(s), o = new Uint8Array(N3); let p = 0, i = 0; while (i < b.length) { const v = b[i++]; let n = b[i++]; if (n & 128) n = (n & 127) | (b[i++] << 7); o.fill(v, p, p + n); p += n; } return o; };
-const V = unrle(A.map.V), AX = unrle(A.map.A), LB = new Uint8Array(N3), LS = new Uint8Array(N3);
-const T = A.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor') }));
-const KIND = new Uint8Array(T.map((t) => t.k));
+let V, AX, LB, LS, T = [], KIND = new Uint8Array(1);
+function decodeMap(m) {
+  NY = m.ny; N3 = NX * NY * NZ; V = unrle(m.V); AX = unrle(m.A); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; });
+  T = m.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor') })); KIND = new Uint8Array(T.map((t) => t.k)); W = { tiles: m.tiles, corn: m.corn };
+}
 const vi = (x, y, z) => (y * NZ + z) * NX + x;
 const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ;
 const full = (x, y, z) => { if (!inside(x, y, z)) return false; const v = V[vi(x, y, z)]; return v > 0 && KIND[v] === 0; };
@@ -125,11 +128,13 @@ vec3 m=normalize(vec3(.55,.5,-.6));float k=dot(d,m);if(k>.9){vec3 mr=normalize(v
 const tex2D = (img, near = true, mip = false) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); return t; };
 let tileTex, fxTex, moonTex;
 async function loadTiles() {
-  const [a, b] = await Promise.all([loadImg(A.tiles.rgb), loadImg(A.tiles.a)]), W = a.width, H = a.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(a, 0, 0); const p = g.getImageData(0, 0, W, H).data; g.drawImage(b, 0, 0); const q = g.getImageData(0, 0, W, H).data, n = A.tiles.n, o = new Uint8Array(n * 4096);
-  for (let i = 0; i < n; i++) { const ox = i % A.tiles.cols * 32, oy = (i / A.tiles.cols | 0) * 32; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const s = ((oy + y) * W + ox + x) * 4, d = (i * 1024 + y * 32 + x) * 4; o[d] = p[s]; o[d + 1] = p[s + 1]; o[d + 2] = p[s + 2]; o[d + 3] = q[s]; } }
-  tileTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tileTex); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 32, 32, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, o); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  const N = W.tiles, [a, b] = await Promise.all([loadImg(N.rgb), loadImg(N.a)]), w = a.width, H = a.height, c = document.createElement('canvas'); c.width = w; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(a, 0, 0); const p = g.getImageData(0, 0, w, H).data; g.drawImage(b, 0, 0); const q = g.getImageData(0, 0, w, H).data, n = N.n, o = new Uint8Array(n * 4096);
+  for (let i = 0; i < n; i++) { const ox = i % N.cols * 32, oy = (i / N.cols | 0) * 32; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const s = ((oy + y) * w + ox + x) * 4, d = (i * 1024 + y * 32 + x) * 4; o[d] = p[s]; o[d + 1] = p[s + 1]; o[d + 2] = p[s + 2]; o[d + 3] = q[s]; } }
+  if (tileTex) gl.deleteTexture(tileTex); tileTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tileTex); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 32, 32, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, o); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+}
+async function loadSheet() {
   // effect sheet: footprint, spark, smoke, white, glow, shadow
   const f = document.createElement('canvas'); f.width = 384; f.height = 64; const x = f.getContext('2d'); x.imageSmoothingEnabled = false; const [ft, sp, sm, mo] = await Promise.all([A.ui.dbd_footprint, A.ui.dbd_spark, A.ui.dbd_smoke_puff, A.ui.moon].map(loadImg));
   x.drawImage(ft, 0, 0, 64, 64); x.drawImage(sp, 64, 0, 64, 64); x.drawImage(sm, 128, 0, 64, 64, 128, 0, 64, 64); x.fillStyle = '#fff'; x.fillRect(192, 0, 64, 64);
@@ -162,17 +167,18 @@ function meshChunk(cx, cz) {
   for (let Y = 1; Y < NY; Y++) for (let Z = cz * CH; Z < Math.min(NZ, cz * CH + CH); Z++) for (let X = cx * CH; X < Math.min(NX, cx * CH + CH); X++) {
     const i = vi(X, Y, Z), v = V[i]; if (!v) continue; const t = T[v], an = AX[i], k = t.k;
     if (k === 0) { box(X, Y, Z, FULL[0], t, an, false, true); continue; }
-    if (k === 5 || k === 7) { const l = k === 5 && an ? A.corn[an - 1] : t.side, e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
+    if (k === 5 || k === 7) { const l = k === 5 && an && W.corn.length ? W.corn[an - 1] : t.side, e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
     if (t.ladder) { const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => full(X + a, Y, Z + b)) || [0, 1], x = X + .5 + w[0] * .44, z = Z + .5 + w[1] * .44, a = w[1] ? .5 : 0, b = w[0] ? .5 : 0; quad([[x - a, Y, z - b], [x + a, Y, z + b], [x + a, Y + 1, z + b], [x - a, Y + 1, z - b]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.side, .8, 0, [0, 0, 0], true); continue; }
     if (k === 9) { const a = 5 / 16, b = 11 / 16, h = 7 / 16, u0 = 0, u1 = 6 / 16, F = [[[a, b], [b, b]], [[b, b], [b, a]], [[b, a], [a, a]], [[a, a], [a, b]]]; for (const [p, q] of F) quad([[X + p[0], Y, Z + p[1]], [X + q[0], Y, Z + q[1]], [X + q[0], Y + h, Z + q[1]], [X + p[0], Y + h, Z + p[1]]], [[u0, 9 / 16], [u1, 9 / 16], [u1, 2 / 16], [u0, 2 / 16]], t.side, 1, 1, [0, 0, 0], true); quad([[X + a, Y + h, Z + b], [X + b, Y + h, Z + b], [X + b, Y + h, Z + a], [X + a, Y + h, Z + a]], [[0, 15 / 16], [u1, 15 / 16], [u1, 9 / 16], [0, 9 / 16]], t.side, 1, 1, [0, 0, 0], true); continue; }
     const two = t.bars; for (const b of boxesOf(v, an, X, Y, Z, true)) box(X, Y, Z, b, t, an, two, false);
   }
   const c = { cx, cz, x: cx * CH + 8, z: cz * CH + 8, n1: ia.length, n2: ib.length }; if (!nv) return c;
-  const D = new Int16Array(vb.length); for (let i = 0; i < vb.length; i++) D[i] = vb[i]; const I = new (nv > 65535 ? Uint32Array : Uint16Array)(ia.length + ib.length); I.set(ia); I.set(ib, ia.length); c.it = nv > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; c.ib = I.BYTES_PER_ELEMENT;
-  c.vao = gl.createVertexArray(); gl.bindVertexArray(c.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+  const vd = new Int16Array(vb.length); for (let i = 0; i < vb.length; i++) vd[i] = vb[i]; const I = new (nv > 65535 ? Uint32Array : Uint16Array)(ia.length + ib.length); I.set(ia); I.set(ib, ia.length); c.it = nv > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; c.ib = I.BYTES_PER_ELEMENT;
+  c.vao = gl.createVertexArray(); c.bufs = [gl.createBuffer(), gl.createBuffer()]; gl.bindVertexArray(c.vao); gl.bindBuffer(gl.ARRAY_BUFFER, c.bufs[0]); gl.bufferData(gl.ARRAY_BUFFER, vd, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.bufs[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.bindVertexArray(null); return c;
 }
-function setBlocks(list, type) { const S = new Set(); for (const [x, y, z] of list) { const i = vi(x, y, z); V[i] = type; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) boxCache.delete(vi(x + a, y + b, z + c)); S.add((x / CH | 0) + ',' + (z / CH | 0)); } for (const k of S) { const [a, b] = k.split(',').map(Number), i = chunks.findIndex((c) => c.cx === a && c.cz === b); chunks[i] = meshChunk(a, b); } }
+const dropChunk = (c) => { if (c && c.vao) { gl.deleteVertexArray(c.vao); c.bufs.forEach((b) => gl.deleteBuffer(b)); } };
+function setBlocks(list, type) { const S = new Set(); for (const [x, y, z] of list) { const i = vi(x, y, z); V[i] = type; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) boxCache.delete(vi(x + a, y + b, z + c)); S.add((x / CH | 0) + ',' + (z / CH | 0)); } for (const k of S) { const [a, b] = k.split(',').map(Number), i = chunks.findIndex((c) => c.cx === a && c.cz === b); dropChunk(chunks[i]); chunks[i] = meshChunk(a, b); } }
 
 // ---- skinned models
 class Model {
@@ -230,7 +236,7 @@ const beginModels = () => { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 
 const FX = []; let qb, qv, qd = new Float32Array(0); const SHEET = { foot: 0, spark: 1, smoke: 2, white: 3, glow: 4, shadow: 5 }; const quads = [];
 const fx = (o) => { if (FX.length < 900) FX.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, vz: 0, g: 0, s: .1, s1: null, c: [1, 1, 1], a: 1, k: 'spark' }, o)); };
 const burst = (n, x, y, z, o) => { for (let i = 0; i < n; i++) { const a = rnd(Math.PI * 2), v = rnd(o.v0 || .5, o.v1 || 2.5); fx(Object.assign({}, o, { x: x + rnd(-.15, .15), y: y + rnd(-.15, .15), z: z + rnd(-.15, .15), vx: Math.cos(a) * v, vy: rnd(o.u0 || 0, o.u1 || 2), vz: Math.sin(a) * v, life: rnd(.6, 1) * (o.life || 1), s: rnd(.6, 1.2) * (o.s || .08) })); } };
-const FXP = { blood: { k: 'white', c: [.42, .02, .02], g: 9, life: 1.1, s: .05, v1: 2.2, u1: 2.6 }, ember: { k: 'spark', c: [1.1, .55, .16], g: 3, life: .9, s: .07, v1: 3, u1: 3 }, debris: { k: 'white', c: [.36, .25, .15], g: 11, life: 1.2, s: .07, v1: 3.2, u0: 1, u1: 4 }, smoke: { k: 'smoke', c: [.34, .33, .33], g: -.3, life: 1.8, s: .32, s1: .9, a: .5, v1: .6, u0: .3, u1: 1.1 } };
+const FXP = { blood: { k: 'white', c: [.42, .02, .02], g: 9, life: 1.1, s: .05, v1: 2.2, u1: 2.6 }, ember: { k: 'spark', c: [1.1, .55, .16], g: 3, life: .9, s: .07, v1: 3, u1: 3 }, debris: { k: 'white', c: [.36, .25, .15], g: 11, life: 1.2, s: .07, v1: 3.2, u0: 1, u1: 4 }, shade: { k: 'smoke', c: [.26, .12, .34], g: -.4, life: 1.3, s: .3, s1: 1, a: .75, v1: 1.1, u0: .2, u1: 1.6 }, snow: { k: 'white', c: [.75, .85, 1], g: 5, life: 1, s: .045, v1: 2.6, u0: .6, u1: 3 }, smoke: { k: 'smoke', c: [.34, .33, .33], g: -.3, life: 1.8, s: .32, s1: .9, a: .5, v1: .6, u0: .3, u1: 1.1 } };
 function updateFX(dt) { for (let i = FX.length - 1; i >= 0; i--) { const p = FX[i]; p.t += dt; if (p.t >= p.life) { FX[i] = FX[FX.length - 1]; FX.pop(); continue; } if (p.flat) continue; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.g > 0 && p.y < 2.03) { p.y = 2.03; p.vx *= .8; p.vz *= .8; p.vy = 0; } } }
 const pushQuad = (P, k, c, a) => quads.push(P, k, c, a);
 function rope(x0, y0, z0, x1, y1, z1, w, c, a, sag = 0) { const n = sag ? 10 : 1; let p = [x0, y0, z0]; for (let i = 1; i <= n; i++) { const t = i / n, q = [lerp(x0, x1, t), lerp(y0, y1, t) - Math.sin(t * Math.PI) * sag, lerp(z0, z1, t)], d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [p[0] - cam.x, p[1] - cam.y, p[2] - cam.z]; let s = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]]; const l = Math.hypot(...s) || 1; s = s.map((e) => e / l * w); pushQuad([p[0] - s[0], p[1] - s[1], p[2] - s[2], p[0] + s[0], p[1] + s[1], p[2] + s[2], q[0] + s[0], q[1] + s[1], q[2] + s[2], q[0] - s[0], q[1] - s[1], q[2] - s[2]], 'white', c, a); p = q; } }

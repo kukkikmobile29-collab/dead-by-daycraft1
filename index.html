@@ -17,7 +17,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-o
 h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sans-serif;margin:0;color:var(--ink);text-shadow:0 .06em 0 #5d130d,0 .12em 24px #000}
 /* menu */
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(16px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl));gap:14px;background:linear-gradient(0deg,rgba(18,11,7,.96) 22%,rgba(18,11,7,.5) 56%,rgba(18,11,7,0) 78%);overflow-y:auto;touch-action:pan-y}
-#menu>*{width:100%;max-width:470px}#menu p{margin:0;text-wrap:balance;color:var(--dim)}
+#menu>*{width:100%;max-width:470px;flex:none}#menu p{margin:0;text-wrap:balance;color:var(--dim)}
 .roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .role{text-align:left;padding:12px 14px;min-height:92px;border-radius:6px;background:#33211a;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:1.35;color:#dcc8b2}
 .role b{font-size:21px;line-height:1.25;color:#fff}.role[aria-pressed=true]{background:var(--blood);color:#ffe3d6}.role.s[aria-pressed=true]{background:#5d6b26;color:#f2f3d2}
@@ -25,14 +25,14 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
 .go{min-height:58px;border-radius:6px;background:var(--lamp);color:#1b0f05;font-weight:700;font-size:22px;flex:2}.go:active,.role:active{transform:translateY(1px)}
 .row{display:flex;gap:10px}.alt{min-height:48px;padding:0 16px;border-radius:6px;background:#33211a;flex:1}
 @media(min-aspect-ratio:1/1){#menu{background:linear-gradient(90deg,rgba(18,11,7,.95) 26%,rgba(18,11,7,.6) 46%,rgba(18,11,7,0) 66%);justify-content:safe center;padding-left:calc(5vw + var(--sl))}#menu>*{max-width:min(440px,50vw)}}
-@media(max-height:430px){#menu{gap:8px}.role{min-height:70px;padding:8px 12px;font-size:13px}.role b{font-size:18px}.go{min-height:48px;font-size:19px}#menu p{display:none}}
+@media(max-height:430px){#menu{gap:8px}#menu h1{font-size:38px}#menu h1 br{display:none}.role{min-height:58px;padding:6px 12px;font-size:13px}.role b{font-size:18px}.go{min-height:48px;font-size:19px}#menu p{display:none}}
 /* sheets */
 .sheet{position:fixed;inset:0;background:rgba(10,6,4,.8);display:grid;place-items:center;padding:calc(14px + var(--st)) 16px calc(14px + var(--sb));z-index:9;overflow-y:auto;touch-action:pan-y}
 .sheet>div{width:100%;max-width:520px;background:#21150f;border-radius:8px;padding:20px}.sheet h2{font-size:27px;line-height:1.15;margin:0 0 10px}.sheet h3{font-size:17px;margin:14px 0 2px;color:var(--lamp)}.sheet p{margin:0 0 6px;color:#e2d0bb}.sheet .row{margin-top:16px}
 .sheet label{display:block;margin:12px 0 0}.sheet input[type=range]{width:100%;height:32px;accent-color:var(--lamp)}
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.nums div{line-height:1.2;font-size:14px;color:var(--dim)}.nums b{display:block;font-size:30px;color:var(--ink)}
 .mp{width:100%;flex:none;background:#4a5a2a}.sheet input[type=text]{width:100%;min-height:48px;padding:0 12px;border-radius:6px;border:2px solid #59412f;background:#120b07;color:var(--ink);font:600 17px "Chakra Petch",sans-serif;touch-action:auto;user-select:text;-webkit-user-select:text}.sheet label+input{margin-top:4px}button:disabled{opacity:.5}
-.warn{color:#ffb09c!important;overflow-wrap:anywhere}#l2 .seg{margin-top:10px}.pl{display:grid;gap:5px;margin-top:6px}.pl div{display:flex;align-items:center;gap:10px;min-height:44px;background:#2d1d15;padding:0 0 0 12px;border-radius:5px;overflow:hidden}.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl span{font-size:15px;padding-right:12px;white-space:nowrap}.pl button{align-self:stretch;min-height:44px;padding:0 16px;background:#59412f}#rl button{background:var(--lamp);color:#1b0f05;font-weight:700;padding:0 22px}.pl .k{color:#ff8c78}.pl .s{color:#c9d47c}.pl .e{color:var(--dim)}#lh{margin-top:8px}.nar{flex:none}@media(max-height:560px){#l2>.row:last-child{position:sticky;bottom:calc(-14px - var(--sb));background:#21150f;padding:8px 0;margin-top:8px}}
+.warn{color:#ffb09c!important;overflow-wrap:anywhere}#l2 .seg{margin-top:10px}.pl{display:grid;gap:5px;margin-top:6px}.pl div{display:flex;align-items:center;gap:10px;min-height:44px;background:#2d1d15;padding:0 0 0 12px;border-radius:5px;overflow:hidden}.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl span{font-size:15px;padding-right:12px;white-space:nowrap}.pl button{align-self:stretch;min-height:44px;padding:0 16px;background:#59412f}#rl button{background:var(--lamp);color:#1b0f05;font-weight:700;padding:0 22px}.pl .k{color:#ff8c78}.pl .s{color:#c9d47c}.pl .e{color:var(--dim)}#lh{margin-top:8px}.nar{flex:none}.pks .alt{padding:0 10px;line-height:1.25;font-weight:600;border:2px solid #59412f}#shPick>div{max-width:760px}#pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pc{display:flex;flex-direction:column;text-align:left;background:#2d1d15;border-radius:6px;overflow:hidden;border:3px solid transparent;padding-bottom:9px}.pc[aria-pressed=true]{border-color:var(--lamp)}.pc img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#120b07}.pc b{padding:7px 10px 0;line-height:1.2}.pc span{padding:2px 10px 0;font-size:14px;line-height:1.35;color:var(--dim)}.pc.rn{justify-content:center;min-height:90px}#load{background:rgba(18,11,7,.97)}@media(max-height:560px){#l2>.row:last-child{position:sticky;bottom:calc(-14px - var(--sb));background:#21150f;padding:8px 0;margin-top:8px}}
 #wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--panel);padding:10px 18px;border-radius:6px;font-weight:600;text-align:center}
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
@@ -66,12 +66,13 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="load"><h1>Dead by<br>Daycraft</h1><p id="lt" style="margin:0">กำลังโหลดเกม</p><div class="bar"><i id="lb"></i></div></div>
+<div id="load"><h1>Dead by <br>Daycraft</h1><p id="lt" style="margin:0">กำลังโหลดเกม</p><div class="bar"><i id="lb"></i></div></div>
 <main id="menu" class="hide">
-  <h1>Dead by<br>Daycraft</h1>
-  <p>ฟาร์มร้างตอนเที่ยงคืน มีนักล่าหนึ่งคนกับผู้รอดชีวิตสี่คน</p>
-  <div class="roles"><button class="role k" id="rk" aria-pressed="true"><b>Killer</b>เล่นเป็น The Outlaw ล่าให้ครบสี่คน</button><button class="role s" id="rs" aria-pressed="false"><b>เซอร์</b>ปั่นไฟ 5 เครื่องแล้วหนีออกไป</button></div>
+  <h1>Dead by <br>Daycraft</h1>
+  <p>นักล่าหนึ่งคนกับผู้รอดชีวิตสี่คน ในคืนที่ยาวที่สุด</p>
+  <div class="roles"><button class="role k" id="rk" aria-pressed="true"><b>Killer</b>ล่าเซอร์ให้ครบสี่คน</button><button class="role s" id="rs" aria-pressed="false"><b>เซอร์</b>ปั่นไฟ 5 เครื่องแล้วหนีออกไป</button></div>
   <div class="seg" id="lv" role="group" aria-label="ความยากของบอท"><button data-l="easy">ง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div>
+  <div class="row pks"><button class="alt" id="pm"></button><button class="alt" id="pk"></button></div><p id="mnote" class="warn hide" role="alert"></p>
   <div class="row"><button class="go" id="go">เล่นกับบอท</button><button class="alt" id="how">วิธีเล่น</button></div>
   <button class="alt mp" id="mp">เล่นออนไลน์</button>
 </main>
@@ -85,7 +86,7 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
   <div id="btns"><button class="b hide" id="bU"></button>
     <button class="b" id="bA" aria-label="โจมตี"><svg viewBox="0 0 24 24"><path d="M4 20l4-4M6 14l4 4M9 15L20 4v-0l-1 5-8 8z"/></svg></button>
     <button class="b" id="bG" aria-label="ยิงปืน"><svg viewBox="0 0 24 24"><path d="M2 8h17v4h-7l-1 2H8l-2 6H2l2-8H2z"/></svg></button>
-    <button class="b" id="bL" aria-label="บ่วงบาศ"><svg viewBox="0 0 24 24"><ellipse cx="13" cy="8" rx="8" ry="5"/><path d="M6 11c-2 4 1 6-2 10"/></svg></button>
+    <button class="b" id="bL" aria-label="บ่วงบาศ"><svg viewBox="0 0 24 24"><path d="M5 8a8 5 0 1 0 16 0a8 5 0 1 0-16 0M6 11c-2 4 1 6-2 10"/></svg></button>
     <button class="b" id="bS" aria-label="ย่อ">ย่อ</button></div>
   <div id="wait" class="hide">สัญญาณขาด กำลังรอเจ้าของห้อง</div>
   <div id="keys"></div>
@@ -93,10 +94,10 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
 </div>
 <div id="shHow" class="sheet hide"><div><h2>วิธีเล่น</h2>
   <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีส้มจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า</p>
-  <h3>Killer</h3><p>ฟันหรือยิงเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย ปืนต้องเล็งแป๊บหนึ่งก่อนลั่น ยิงไกล 16 บล็อก แต่ยิงคนเจ็บให้ล้มได้แค่ใน 8 บล็อก บ่วงบาศดึงเข้ามาใกล้ได้จาก 11 บล็อก กระดานที่ล้มแล้วกั้นเชือกได้ รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p>
+  <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
   <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
-  <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q ยิง E บ่วงบาศ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
+  <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   <div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet hide"><div><h2>หยุดเกมชั่วคราว</h2>
   <label for="sens">ความไวกล้อง</label><input type="range" id="sens" min="0.4" max="2.2" step="0.1"><label for="vol">เสียง</label><input type="range" id="vol" min="0" max="1" step="0.05">
@@ -108,12 +109,13 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
     <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div id="rl" class="pl"></div>
     <div class="row"><button class="alt" id="pv">เปิดห้องเฉพาะเพื่อน</button><button class="alt nar" id="lx">กลับ</button></div></div>
   <div id="l2" class="hide"><div class="row"><button class="alt mp" id="cp">ชวนเพื่อน</button></div><p id="lh"></p><div id="pl" class="pl"></div>
-    <div class="seg"><button id="sk_">เป็น Killer</button><button id="ss_">เป็นเซอร์</button></div><div class="seg" id="lv2" role="group" aria-label="ความยากของบอท"><button data-l="easy">บอทง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div><p id="lg" class="hide">รอเจ้าของห้องกดเริ่ม</p>
+    <div class="seg"><button id="sk_">เป็น Killer</button><button id="ss_">เป็นเซอร์</button></div><div class="row pks"><button class="alt" id="pm2"></button><button class="alt" id="pk2"></button></div><div class="seg" id="lv2" role="group" aria-label="ความยากของบอท"><button data-l="easy">บอทง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div><p id="lg" class="hide">รอเจ้าของห้องกดเริ่ม</p>
     <div class="row"><button class="go" id="st">เริ่มเลย</button><button class="alt" id="lq">ออกจากห้อง</button></div></div></div></div>
-<script src="assets.js?v=4"></script>
-<script src="engine.js?v=5"></script>
-<script src="game.js?v=5"></script>
-<script src="net.js?v=5"></script>
-<script src="main.js?v=5"></script>
+<div id="shPick" class="sheet hide"><div><h2 id="pt2"></h2><div id="pg"></div><div class="row"><button class="alt" id="px">กลับ</button></div></div></div>
+<script src="assets.js?v=6"></script>
+<script src="engine.js?v=6"></script>
+<script src="game.js?v=6"></script>
+<script src="net.js?v=6"></script>
+<script src="main.js?v=6"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Dead by Daycraft
 
-เกม 3D เล่นบนเว็บ เล่นกับบอทหรือเล่นออนไลน์กับเพื่อนได้สูงสุด 5 คน เลือกเป็น The Outlaw หรือเซอร์ก็ได้ ในด่านฟาร์มตอนกลางคืน
+เกม 3D เล่นบนเว็บ เล่นกับบอทหรือเล่นออนไลน์กับเพื่อนได้สูงสุด 5 คน เลือกเป็น Killer หรือเซอร์ก็ได้ มี 4 ด่าน (Harrow Farm, MacMillan Estate, Autohaven Wreckers, Crimson Chapel) และ Killer 4 ตัว (The Outlaw, Hollow Stalker, Crimson Butcher, SCP-4666)
 
 เล่นที่ https://kukkikmobile29-collab.github.io/dead-by-daycraft1/
 
@@ -21,3 +21,6 @@
 - `net.js` ห้องและระบบเล่นออนไลน์ (WebRTC ผ่าน PeerJS)
 - `main.js` ปุ่มควบคุม กล้อง และ HUD
 - `assets.js` แมพ โมเดล ท่าทาง เท็กซ์เจอร์ และเสียง
+- `map_*.js` แต่ละด่าน โหลดเฉพาะตอนใช้
+- `killer_*.js` โมเดลและท่าทางของ Killer แต่ละตัว โหลดเฉพาะตอนใช้
+- `pic_*.webp` รูปในหน้าเลือกด่านและ Killer
