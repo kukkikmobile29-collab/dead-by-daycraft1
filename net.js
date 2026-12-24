@@ -1,34 +1,53 @@
 // Rooms with friends. The player who opens a room runs the match; the others send their movement and button presses to that player's device.
+// Open rooms sit on numbered places that every player's device can look at, so nobody has to type a code. Rooms for friends only have a secret id that is in the invite link.
 // Connections are WebRTC data channels, set up through the free PeerJS service.
 'use strict';
-const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', ROOM = 'dbdcraft-v1-', SITE = 'https://kukkikmobile29-collab.github.io/dead-by-daycraft1/';
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', ROOM = 'dbdcraft-v2-', SLOTS = 8, SITE = 'https://kukkikmobile29-collab.github.io/dead-by-daycraft1/';
 const cleanName = (s) => String(s ?? '').replace(/[<>&"'`\\§]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 const NET = {
-  role: null, peer: null, code: '', players: [], me: 0, conns: new Map(), up: null, ev: [], priv: new Map(), sendT: 0, fullT: 0, sig: {}, buf: [], off: null, heard: 0, nid: 1,
+  role: null, peer: null, id: '', key: '', watch: new Set(), ban: new Set(), players: [], me: 0, conns: new Map(), up: null, ev: [], priv: new Map(), sendT: 0, fullT: 0, sig: {}, buf: [], off: null, heard: 0, nid: 1,
   // ---- connecting
   async lib() { if (window.Peer) return; if (typeof RTCPeerConnection === 'undefined') throw new Error('blocked'); await new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); if (!window.Peer) throw new Error('lib'); },
   open(id) { return new Promise((ok, no) => { const p = new Peer(id), t = setTimeout(() => { p.destroy(); no(new Error('timeout')); }, 15000); p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', (e) => { clearTimeout(t); no(e); if (NET.onErr) NET.onErr(e); }); p.on('disconnected', () => { if (NET.peer === p && !p.destroyed) setTimeout(() => { try { p.reconnect(); } catch (e) {} }, 1500); }); }); },
-  async host(name) {
-    await this.lib(); const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (let n = 0; ; n++) { this.code = Array.from({ length: 5 }, () => AB[Math.random() * AB.length | 0]).join(''); try { this.peer = await this.open(ROOM + this.code); break; } catch (e) { if (e.type !== 'unavailable-id' || n > 3) throw e; } }
-    this.role = 'host'; this.me = 0; this.players = [{ id: 0, name, side: 's' }]; this.peer.on('connection', (c) => this.incoming(c)); LOBBY.draw();
+  link() { return (location.protocol.startsWith('http') && !/claude/.test(location.host) ? location.href.split('#')[0] : SITE) + '#' + (this.id.length > 2 ? this.id : 'r' + this.id + this.key); },
+  async host(name, priv, skip = []) { // an open room takes the first free place; the pairing server refuses a taken one, so two players can never open the same room
+    await this.lib(); const word = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v) => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join(''); this.key = word(4); let p = null;
+    for (const id of priv ? ['p' + word(10)] : Array.from({ length: SLOTS }, (_, i) => String(i + 1)).filter((i) => !skip.includes(i))) try { p = await this.open(ROOM + id); this.id = id; break; } catch (e) { if (e.type !== 'unavailable-id') throw e; const g = LIST.at.get(id); if (!priv && g && g.st !== 'none' && await LIST.wait(id)) return this.enter(id, '', name, LIST.at.get(id).c); }
+    if (!p) throw new Error('nospace'); LIST.stop(); this.peer = p; this.role = 'host'; this.me = 0; this.nid = 1; this.watch.clear(); this.ban.clear(); this.players = [{ id: 0, name, side: 's' }]; p.on('connection', (c) => this.incoming(c)); LOBBY.draw();
   },
+  async quick(name) { // join the fullest open room, or open one when there is none
+    await LIST.start(); const t = performance.now(); let g; while (!(g = LIST.best()) && LIST.busy() && performance.now() - t < 3500) await new Promise((r) => setTimeout(r, 120));
+    if (g) try { return await this.enter(g[0], '', name, g[1].c); } catch (e) { if (this.role) return; if (this.peer) try { this.peer.destroy(); } catch (x) {} this.peer = this.up = null; await LIST.start(); } await this.host(name, false, g ? [g[0]] : []);
+  },
+  seat() { return state === 'play' && G && G.mp && !G.client && !G.over ? G.surv.find((s) => s.bot && standing(s) && s.mode !== 'locker' && !s.v) : null; }, // a bot that a newcomer can take over in the middle of a match
+  info() { const n = this.players.length, play = state === 'play'; return { t: 'i', name: this.players[0].name, n, play, ok: n < 5 && (!play || !!this.seat()) }; },
+  tell() { if (this.role !== 'host' || !this.watch.size) return; const i = this.info(), k = JSON.stringify(i), now = performance.now(); for (const c of [...this.watch]) if (now - c.seen > 40000) { this.watch.delete(c); try { c.close(); } catch (e) {} } else if (c.sent !== k) { c.sent = k; this.raw(c, i); } },
   incoming(c) {
-    const id = this.nid++; let ok = false; c.on('data', (d) => { c.seen = performance.now();
-      if (!d || typeof d !== 'object') return; if (d.t === 'hi' && !ok) { if (this.players.length >= 5) { c.send({ t: 'no', why: 'ห้องเต็มแล้ว' }); setTimeout(() => c.close(), 400); return; } if (state === 'play' || state === 'end') { c.send({ t: 'no', why: 'ห้องนี้กำลังเล่นอยู่ รอรอบใหม่แล้วลองอีกที' }); setTimeout(() => c.close(), 400); return; } ok = true; this.conns.set(id, c); this.priv.set(id, []); this.players.push({ id, name: cleanName(d.name) || 'ผู้เล่น ' + (id + 1), side: 's' }); this.lobby(id); sfx('random.orb', null, .6, 1); return; }
-      if (ok) this.fromClient(id, d);
-    }); const gone = () => { if (ok) { ok = false; this.left(id); } }; c.on('close', gone); c.on('error', gone);
+    const id = this.nid++; let ok = false; const refuse = (why) => { this.raw(c, { t: 'no', why }); setTimeout(() => c.close(), 400); };
+    c.on('data', (d) => { c.seen = performance.now(); if (!d || typeof d !== 'object') return; if (ok) return this.fromClient(id, d);
+      if (d.t === 'q') { if (this.watch.size < 40) this.watch.add(c); c.sent = ''; return this.tell(); } if (d.t !== 'hi') return;
+      this.watch.delete(c); if (this.ban.has(c.peer)) return refuse('เจ้าของห้องไม่ให้เข้าห้องนี้'); if (d.k && d.k !== this.key) return refuse('ลิงก์นี้หมดอายุแล้ว ห้องปิดไปแล้ว'); if (this.players.length >= 5) return refuse('ห้องเต็มแล้ว'); const s = this.seat(); if (state === 'play' && !s) return refuse('ห้องนี้กำลังเล่นอยู่และไม่มีที่ว่าง ลองใหม่รอบหน้า');
+      ok = true; const name = cleanName(d.name) || 'ผู้เล่น ' + (id + 1); this.conns.set(id, c); this.priv.set(id, []); this.players.push({ id, name, side: this.players.filter((p) => p.side === 's').length < 4 ? 's' : 'k' }); this.lobby(); sfx('random.orb', null, .6, 1); if (s) this.drop(id, s, name);
+    }); const gone = () => { this.watch.delete(c); if (ok) { ok = false; this.left(id); } }; c.on('close', gone); c.on('error', gone);
   },
-  async join(code, name) {
-    await this.lib(); this.peer = await this.open(); this.code = code; await new Promise((ok, no) => {
-      const c = this.peer.connect(ROOM + code, { reliable: true, serialization: 'json' }), t = setTimeout(() => no(new Error('timeout')), 20000); this.onErr = (e) => { clearTimeout(t); no(e); }; this.up = c;
-      c.on('open', () => c.send({ t: 'hi', name })); c.on('data', (d) => { if (!d || typeof d !== 'object') return; this.heard = performance.now(); if (d.t === 'no') { clearTimeout(t); no(Object.assign(new Error('no'), { why: String(d.why) })); return; } if (d.t === 'room' && !this.role) { clearTimeout(t); this.role = 'client'; ok(); } if (this.role === 'client') this.fromHost(d); });
-      const gone = () => { clearTimeout(t); no(new Error('closed')); if (this.role === 'client') this.quit('เจ้าของห้องออกไปแล้ว'); }; c.on('close', gone); c.on('error', gone);
+  drop(id, s, name) { // put a newcomer in a bot's place while the match goes on
+    if (s.use) free(s); Object.assign(s, { bot: false, peer: id, net: null, path: null, fl: null, job: null, skW: 0, go: false, sneak: false, st: { great: 0, saves: 0, stuns: 0 } }); s.warp++; pub({ nm: [s.i, name] }); say(name + ' เข้ามาเล่นแล้ว', 's');
+    const names = {}; G.surv.forEach((q) => { names[q.i] = q.name; }); this.raw(this.conns.get(id), { t: 'go', me: s.i, names, humans: [...G.surv, G.k].filter((a) => !a.bot).map(aid), level: G.level, kn: G.k.name === 'The Outlaw' ? null : G.k.name, it: Math.max(.01, G.intro) }); this.snap(true);
+  },
+  kick(id) { const c = this.conns.get(id); if (this.role !== 'host' || !c) return; this.ban.add(c.peer); this.raw(c, { t: 'no', why: 'เจ้าของห้องเอาคุณออกจากห้อง' }); this.conns.delete(id); setTimeout(() => { try { c.close(); } catch (e) {} }, 400); this.left(id); },
+  rename(name) { if (this.role === 'client') return this.raw(this.up, { t: 'nm', name }); if (this.role === 'host') { this.players[0].name = name; this.lobby(); } },
+  async enter(id, key, name, conn) { // conn: a connection the room list already has open, which makes joining instant
+    let c = conn && conn.open ? conn : null; if (c) this.peer = LIST.take(c); else { LIST.stop(); await this.lib(); this.peer = await this.open(); c = this.peer.connect(ROOM + id, { reliable: true, serialization: 'json' }); } this.id = id; this.key = key; this.up = c;
+    await new Promise((ok, no) => {
+      const t = setTimeout(() => no(new Error('timeout')), c.open ? 8000 : 20000), hi = () => c.send({ t: 'hi', name, k: key }); this.onErr = (e) => { if (e.type === 'peer-unavailable' && !String(e.message).includes(ROOM + id)) return; clearTimeout(t); no(e); };
+      c.on('data', (d) => { if (this.up !== c || !d || typeof d !== 'object') return; this.heard = performance.now(); if (d.t === 'no') { clearTimeout(t); if (this.role === 'client') return this.quit(String(d.why).slice(0, 80)); no(Object.assign(new Error('no'), { why: String(d.why).slice(0, 80) })); return; } if (d.t === 'room' && !this.role) { clearTimeout(t); this.role = 'client'; ok(); } if (this.role === 'client') this.fromHost(d); });
+      const gone = () => { if (this.up !== c) return; clearTimeout(t); no(new Error('closed')); if (this.role === 'client') this.quit('เจ้าของห้องออกไปแล้ว'); }; c.on('close', gone); c.on('error', gone); if (c.open) hi(); else c.on('open', hi);
     }).finally(() => { this.onErr = null; });
   },
-  quit(why) { const p = this.peer; this.role = null; this.peer = null; this.up = null; this.conns.clear(); this.priv.clear(); this.players = []; this.ev = []; this.buf = []; if (p) try { p.destroy(); } catch (e) {} toMenu(); if (why) LOBBY.note(why); },
+  quit(why) { const p = this.peer; this.role = null; this.peer = null; this.up = null; this.conns.clear(); this.priv.clear(); this.watch.clear(); this.players = []; this.ev = []; this.buf = []; if (p) try { p.destroy(); } catch (e) {} toMenu(); if (why) LOBBY.note(why); if (!$('shRoom').classList.contains('hide')) LIST.start(); },
   left(id) { const p = this.players.find((q) => q.id === id); const c = this.conns.get(id); if (c) try { c.close(); } catch (e) {} this.conns.delete(id); this.priv.delete(id); this.players = this.players.filter((q) => q.id !== id); if (G && G.mp && !G.client) for (const a of [G.k, ...G.surv]) if (a.peer === id) { a.peer = null; a.bot = true; a.net = null; a.path = null; a.skW = 0; if (a.killer) a.sp = G.L.kSpeed; } if (p) { if (state === 'play') say(p.name + ' หลุดไป บอทเล่นแทน'); this.lobby(); } },
   // ---- room
-  lobby() { if (this.role !== 'host') return; const list = this.players.map(({ id, name, side }) => [id, name, side]); for (const [id, c] of this.conns) this.raw(c, { t: 'room', me: id, list, level: PREF.level }); LOBBY.draw(); },
+  lobby() { if (this.role !== 'host') return; const list = this.players.map(({ id, name, side }) => [id, name, side]); for (const [id, c] of this.conns) this.raw(c, { t: 'room', me: id, list, level: PREF.level }); LOBBY.draw(); this.tell(); },
   side(side, id = this.me) { if (this.role === 'client' && id === this.me) { this.raw(this.up, { t: 'side', side }); return; } const p = this.players.find((q) => q.id === id); if (!p || (side === 'k' && this.players.some((q) => q !== p && q.side === 'k')) || (side === 's' && p.side === 'k' && this.players.filter((q) => q.side === 's').length >= 4)) return; p.side = side; this.lobby(); },
   begin() {
     if (this.players.filter((p) => p.side === 's').length > 4) { LOBBY.note('มี 5 คน ต้องมีหนึ่งคนเป็น Killer'); return; } const human = {}, names = {}, seat = {}; let n = 0; const S = this.players.filter((p) => p.side === 's'), order = [0, 1, 2, 3]; for (const p of this.players) { const a = p.side === 'k' ? 4 : order[n++]; seat[p.id] = a; human[a] = p.id || 'L'; if (a < 4) names[a] = p.name; } if (!S.length && !this.players.length) return;
@@ -48,13 +67,13 @@ const NET = {
   finish() { if (this.role === 'host') { this.snap(true); for (const c of this.conns.values()) this.raw(c, { t: 'end', T: G.t, st: G.stats, s: G.surv.map((s) => [s.mode, s.st]) }); } },
   // ---- host receives
   fromClient(id, d) {
-    if (d.t === 'side') return this.side(d.side === 'k' ? 'k' : 's', id); if (!G || !G.mp || state !== 'play') return; const a = [G.k, ...G.surv].find((q) => q.peer === id); if (!a) return;
+    if (d.t === 'side') return this.side(d.side === 'k' ? 'k' : 's', id); if (d.t === 'nm') { const p = this.players.find((q) => q.id === id), n = cleanName(d.name); if (p && n && state !== 'play') { p.name = n; this.lobby(); } return; } if (!G || !G.mp || state !== 'play') return; const a = [G.k, ...G.surv].find((q) => q.peer === id); if (!a) return;
     if (d.t === 'p') { const v = d.v; if (!Array.isArray(v) || v.length < 9 || !v.every(Number.isFinite)) return; a.net = { x: v[0], y: v[1], z: v[2], a: v[3], mv: v[4], d: v[5], go: !!v[6], sn: v[7], w: v[8] }; return; } if (G.intro > 0 || G.over || !alive(a)) return;
     if (Number.isFinite(d.a) && a.killer && !busy(a)) a.a = d.a; if (d.t === 'a') { if (a.killer) { if (d.id === 'atk') attack(a); else if (d.id === 'gun') shoot(a); else if (d.id === 'lasso') lasso(a); else actK(a, optionsK(a).find((o) => o.id === d.id && (!o.p || o.p.i === d.i))); } else actS(a, optionsS(a).find((o) => o.id === d.id && (!o.p || o.p.i === d.i))); } else if (d.t === 'k' && a.skW) skillResult(a, d.r === 2 ? 2 : d.r === 1 ? 1 : 0);
   },
   // ---- client receives
   fromHost(d) {
-    if (d.t === 'room') { this.me = d.me; this.players = (d.list || []).map(([id, name, side]) => ({ id, name: cleanName(name), side })); this.level = d.level; LOBBY.draw(); } else if (d.t === 'go') { const human = {}; for (const i of d.humans) human[i] = 'L'; const names = {}; for (const i in d.names) names[i] = cleanName(d.names[i]); this.buf = []; this.off = null; start({ human, names, me: d.me, client: true, level: d.level, kn: d.kn ? cleanName(d.kn) : null }); }
+    if (d.t === 'room') { this.me = d.me; this.players = (d.list || []).map(([id, name, side]) => ({ id, name: cleanName(name), side })); this.level = d.level; LOBBY.draw(); } else if (d.t === 'go') { const human = {}; for (const i of d.humans) human[i] = 'L'; const names = {}; for (const i in d.names) names[i] = cleanName(d.names[i]); this.buf = []; this.off = null; start({ human, names, me: d.me, client: true, level: d.level, kn: d.kn ? cleanName(d.kn) : null }); if (Number.isFinite(d.it)) G.intro = Math.min(5.2, d.it); }
     else if (d.t === 's' && G && G.client) this.read(d); else if (d.t === 'end' && G && G.client && state === 'play') { G.t = d.T; G.stats = d.st; d.s.forEach(([m, st], i) => { G.surv[i].mode = m; G.surv[i].st = st; }); finish(); }
   },
   read(d) {
@@ -80,19 +99,42 @@ const NET = {
   },
 };
 // Heartbeat both ways: a phone that drops off without closing the page is noticed and its seat goes to a bot.
-setInterval(() => { const now = performance.now(), lim = state === 'play' ? 15000 : 45000; if (NET.role === 'host') for (const [id, c] of [...NET.conns]) { NET.raw(c, { t: 'h' }); if (now - (c.seen || now) > lim) NET.left(id); } else if (NET.role === 'client') { NET.act({ t: 'h' }); if (state !== 'play' && now - NET.heard > lim) NET.quit('ขาดการติดต่อกับเจ้าของห้อง'); } }, 1000);
-addEventListener('pagehide', (e) => { if (!e.persisted && NET.peer) try { NET.peer.destroy(); } catch (x) {} });
+setInterval(() => { const now = performance.now(), lim = state === 'play' ? 15000 : 45000; NET.tell(); if (NET.role === 'host') for (const [id, c] of [...NET.conns]) { NET.raw(c, { t: 'h' }); if (now - (c.seen || now) > lim) NET.left(id); } else if (NET.role === 'client') { NET.act({ t: 'h' }); if (state !== 'play' && now - NET.heard > lim) NET.quit('ขาดการติดต่อกับเจ้าของห้อง'); } }, 1000);
+addEventListener('pagehide', (e) => { if (!e.persisted) { LIST.stop(); if (NET.peer) try { NET.peer.destroy(); } catch (x) {} } });
 const r3 = (v) => Math.round((v || 0) * 1000) / 1000;
+
+// ------------------------------------------------------------------ looking for open rooms
+const LIST = {
+  peer: null, at: new Map(), gen: 0, timer: 0, on: null, fail: '',
+  start() { if (this.on) return this.on; const g = ++this.gen; this.fail = ''; this.at.clear(); LOBBY.rooms(); this.on = (async () => { await NET.lib(); const p = await NET.open(); if (g !== this.gen) { p.destroy(); return; } this.peer = p; p.on('error', (e) => { const m = /(\d)$/.exec(String(e.message).trim()); if (e.type === 'peer-unavailable' && m && String(e.message).includes(ROOM)) this.none(m[1]); }); for (let i = 1; i <= SLOTS; i++) this.look(String(i)); this.timer = setInterval(() => this.again(), 1000); LOBBY.rooms(); })(); this.on.catch((e) => { if (g === this.gen) { this.on = null; this.fail = LOBBY.why(e); LOBBY.rooms(); } }); return this.on; },
+  look(id) { const c = this.peer.connect(ROOM + id, { reliable: true, serialization: 'json' }), o = { c, st: 'try', t: performance.now(), info: null }; this.at.set(id, o); const mineOnly = () => this.at.get(id) === o && this.peer; c.on('open', () => { if (mineOnly()) c.send({ t: 'q' }); }); c.on('data', (d) => { if (!mineOnly() || !d || d.t !== 'i') return; o.st = 'open'; o.info = { name: cleanName(d.name) || 'ผู้เล่น', n: clamp(d.n | 0, 1, 5), play: !!d.play, ok: !!d.ok }; LOBBY.rooms(); }); const gone = () => { if (mineOnly()) this.none(id); }; c.on('close', gone); c.on('error', gone); },
+  none(id) { const o = this.at.get(id); if (!o) return; const had = o.st; o.st = 'none'; o.info = null; o.t = performance.now(); try { o.c.close(); } catch (e) {} if (had !== 'none') LOBBY.rooms(); },
+  again() { if (!this.peer) return; const now = performance.now(); if (this.peer.disconnected && !this.peer.destroyed) try { this.peer.reconnect(); } catch (e) {} for (const [id, o] of [...this.at]) if (o.st === 'try' && now - o.t > 9000) this.none(id); else if (o.st === 'none' && now - o.t > 7000 && !document.hidden) this.look(id); else if (o.st === 'open') { if (now - (o.beat || 0) > 10000) { o.beat = now; NET.raw(o.c, { t: 'h' }); } if (!o.c.open) this.none(id); } },
+  busy() { return !this.peer || [...this.at.values()].some((o) => o.st === 'try'); },
+  best() { return [...this.at].filter(([, o]) => o.info && o.info.ok && o.c.open).sort((a, b) => a[1].info.play - b[1].info.play || b[1].info.n - a[1].info.n)[0]; },
+  async wait(id) { for (let i = 0; i < 50; i++) { const o = this.at.get(id); if (!o || o.st === 'none') return false; if (o.info) return o.info.ok && o.c.open; await new Promise((r) => setTimeout(r, 120)); } return false; },
+  take(c) { const p = this.peer; this.peer = null; this.stop(c); return p; },
+  stop(keep) { this.gen++; this.on = null; clearInterval(this.timer); const p = this.peer; this.peer = null; for (const o of this.at.values()) if (o.c !== keep) try { o.c.close(); } catch (e) {} this.at.clear(); if (p) try { p.destroy(); } catch (e) {} },
+};
 
 // ------------------------------------------------------------------ room screen
 const LOBBY = {
   note(s) { $('ln').textContent = s || ''; show($('ln'), !!s); if (s) show($('shRoom'), true); },
-  why(e) { return e.why || { blocked: 'หน้านี้เล่นออนไลน์ไม่ได้ เปิดที่ ' + SITE, lib: 'โหลดระบบออนไลน์ไม่ได้ เล่นออนไลน์ได้ที่ ' + SITE, timeout: 'เชื่อมต่อไม่สำเร็จ ลองใหม่ หรือสลับไปใช้ WiFi', closed: 'ห้องปิดไปแล้ว' }[e.message] || { 'peer-unavailable': 'ไม่พบห้องนี้ เช็กรหัสอีกที', network: 'ต่อเซิร์ฟเวอร์จับห้องไม่ได้ ลองใหม่อีกครั้ง', 'browser-incompatible': 'เบราว์เซอร์นี้เล่นออนไลน์ไม่ได้' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; },
-  async run(f) { this.note(''); for (const b of ['mk', 'jn']) $(b).disabled = true; $('lw').textContent = 'กำลังเชื่อมต่อ'; try { await f(); $('lw').textContent = ''; } catch (e) { $('lw').textContent = ''; const p = NET.peer; NET.role = null; NET.peer = null; NET.up = null; if (p) try { p.destroy(); } catch (x) {} this.note(this.why(e)); this.draw(); } for (const b of ['mk', 'jn']) $(b).disabled = false; },
-  name() { const n = cleanName($('nm').value) || 'ผู้เล่น'; store.set('name', n); return n; },
-  draw() {
-    const r = NET.role; show($('l1'), !r); show($('l2'), !!r); if (!r) return; if (state === 'menu' || state === 'end' || state === 'room') { show($('shRoom'), true); } $('rc').textContent = NET.code; const L = $('pl'); L.textContent = ''; for (const p of NET.players) { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('span'); b.textContent = p.name + (p.id === NET.me ? ' (คุณ)' : ''); i.textContent = p.side === 'k' ? 'Killer' : 'เซอร์'; i.className = p.side; d.append(b, i); L.append(d); }
-    const me = NET.players.find((p) => p.id === NET.me); for (const [id, s] of [['sk_', 'k'], ['ss_', 's']]) $(id).setAttribute('aria-pressed', !!me && me.side === s); const k = NET.players.some((p) => p.side === 'k'), n = NET.players.length; $('lh').textContent = n < 2 ? 'ส่งรหัสหรือลิงก์ให้เพื่อน แล้วรอเพื่อนเข้าห้อง' : `ที่ว่างจะเป็นบอท${k ? '' : ' ตอนนี้บอทเป็น Killer'}`; show($('st'), r === 'host'); $('st').textContent = 'เริ่มเกม'; show($('lv2'), r === 'host'); show($('lg'), r === 'client'); for (const b of $('lv2').children) b.setAttribute('aria-pressed', b.dataset.l === PREF.level);
+  why(e) { return e.why || { blocked: 'หน้านี้เล่นออนไลน์ไม่ได้ เปิดที่ ' + SITE, lib: 'โหลดระบบออนไลน์ไม่ได้ เล่นออนไลน์ได้ที่ ' + SITE, timeout: 'เชื่อมต่อไม่สำเร็จ ลองใหม่ หรือสลับไปใช้ WiFi', closed: 'ห้องปิดไปแล้ว', nospace: 'ห้องเต็มทุกห้อง รอสักครู่แล้วลองใหม่ หรือเปิดห้องเฉพาะเพื่อน' }[e.message] || { 'peer-unavailable': 'ห้องนี้ปิดไปแล้ว', network: 'ต่อเซิร์ฟเวอร์จับห้องไม่ได้ ลองใหม่อีกครั้ง', 'browser-incompatible': 'เบราว์เซอร์นี้เล่นออนไลน์ไม่ได้' }[e.type] || 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; },
+  async run(text, f) { if (this.wait) return; this.wait = true; this.note(''); this.busy(text); try { await f(); } catch (e) { const p = NET.peer; NET.role = null; NET.peer = null; NET.up = null; if (p) try { p.destroy(); } catch (x) {} this.note(this.why(e)); this.draw(); LIST.start(); } this.wait = false; this.busy(''); this.rooms(); },
+  busy(t) { $('qk').textContent = t || 'เล่นเลย'; for (const b of ['qk', 'pv']) $(b).disabled = !!t; for (const b of $('rl').querySelectorAll('button')) b.disabled = !!t; },
+  name() { let n = cleanName($('nm').value); if (!n) { n = 'ผู้เล่น ' + (10 + Math.random() * 90 | 0); $('nm').value = n; } store.set('name', n); return n; },
+  row(a, b, cls, btn, f) { const d = document.createElement('div'), t = document.createElement('b'), i = document.createElement('span'); t.textContent = a; i.textContent = b; i.className = cls; d.append(t, i); if (btn) { const q = document.createElement('button'); q.textContent = btn; q.onclick = f; d.append(q); } return d; },
+  rooms() { // the list of open rooms
+    if (NET.role) return; const L = $('rl'), R = [...LIST.at].filter(([, o]) => o.info).sort((a, b) => b[1].info.ok - a[1].info.ok); L.textContent = ''; for (const [id, o] of R) { const i = o.info, d = this.row('ห้องของ ' + i.name, `${i.n}/5 ${i.play ? 'กำลังเล่น' : 'รอเริ่ม'}`, i.play ? 'k' : 's', i.ok ? 'เข้า' : '', () => { initSound(); const n = this.name(); this.run('กำลังเข้าห้อง', () => NET.enter(id, '', n, o.c)); }); if (this.wait && i.ok) d.lastChild.disabled = true; L.append(d); }
+    $('lw').textContent = LIST.fail || (R.length ? '' : LIST.busy() ? 'กำลังหาห้องที่เปิดอยู่' : 'ยังไม่มีห้องเปิดอยู่ กดเล่นเลยเพื่อเปิดห้องแรก');
   },
-  open(code) { $('nm').value = store.get('name', ''); if (code) $('cd').value = code; this.draw(); show($('shRoom'), true); initSound(); },
+  draw() {
+    const r = NET.role; show($('l1'), !r); show($('l2'), !!r); $('lt2').textContent = r ? 'ห้องของ ' + ((NET.players[0] || {}).name || '') : 'เล่นออนไลน์'; if (!r) return this.rooms(); if (state === 'menu') show($('shRoom'), true); const L = $('pl'); L.textContent = ''; for (const p of NET.players) L.append(this.row(p.name + (p.id === NET.me ? ' (คุณ)' : ''), p.side === 'k' ? 'Killer' : 'เซอร์', p.side, r === 'host' && p.id ? 'เอาออก' : '', () => NET.kick(p.id))); const E = 5 - NET.players.length; if (E) L.append(this.row(`ว่าง ${E} ที่`, 'บอทเล่นแทน', 'e'));
+    const me = NET.players.find((p) => p.id === NET.me); for (const [id, s] of [['sk_', 'k'], ['ss_', 's']]) $(id).setAttribute('aria-pressed', !!me && me.side === s); $('lh').textContent = NET.id.length > 2 ? 'ห้องเฉพาะเพื่อน เข้าได้เฉพาะคนที่มีลิงก์' : 'ใครกดเล่นออนไลน์ก็เห็นห้องนี้ เริ่มเลยก็ได้ คนมาทีหลังเข้าแทนบอทกลางเกมได้'; show($('st'), r === 'host'); show($('lv2'), r === 'host'); show($('lg'), r === 'client'); for (const b of $('lv2').children) b.setAttribute('aria-pressed', b.dataset.l === PREF.level);
+  },
+  async invite() { const url = NET.link(), b = $('cp'), back = () => setTimeout(() => { b.textContent = 'ชวนเพื่อน'; }, 1800); if (navigator.share) try { await navigator.share({ title: 'Dead by Daycraft', text: 'มาเล่น Dead by Daycraft ด้วยกัน กดลิงก์แล้วเข้าห้องได้เลย', url }); return; } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); b.textContent = 'คัดลอกลิงก์แล้ว'; back(); } catch (e) { this.note('ส่งลิงก์นี้ให้เพื่อน ' + url); } },
+  open(hash) { // hash: from an invite link, goes straight into the room
+    $('nm').value = store.get('name', ''); this.draw(); show($('shRoom'), true); const m = /^#(?:r([1-9])([a-z0-9]{4})|(p[a-z0-9]{10}))$/.exec(hash || ''); if (m) { const n = this.name(); this.run('กำลังเข้าห้องเพื่อน', () => NET.enter(m[1] || m[3], m[2] || '', n)); } else { if (hash) this.note('ลิงก์นี้หมดอายุแล้ว กดเล่นเลยเพื่อหาห้องใหม่'); initSound(); LIST.start().catch(() => {}); }
+  },
 };

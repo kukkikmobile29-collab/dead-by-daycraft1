@@ -31,8 +31,8 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
 .sheet>div{width:100%;max-width:520px;background:#21150f;border-radius:8px;padding:20px}.sheet h2{font-size:27px;line-height:1.15;margin:0 0 10px}.sheet h3{font-size:17px;margin:14px 0 2px;color:var(--lamp)}.sheet p{margin:0 0 6px;color:#e2d0bb}.sheet .row{margin-top:16px}
 .sheet label{display:block;margin:12px 0 0}.sheet input[type=range]{width:100%;height:32px;accent-color:var(--lamp)}
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.nums div{line-height:1.2;font-size:14px;color:var(--dim)}.nums b{display:block;font-size:30px;color:var(--ink)}
-.mp{width:100%;flex:none;background:#4a5a2a}.sheet input[type=text]{width:100%;min-height:48px;padding:0 12px;border-radius:6px;border:2px solid #59412f;background:#120b07;color:var(--ink);font:600 17px "Chakra Petch",sans-serif;touch-action:auto;user-select:text;-webkit-user-select:text}#cd{text-transform:uppercase}.sheet .row.in{margin-top:4px}.row.in input{flex:2}.sheet label+input{margin-top:4px}button:disabled{opacity:.5}
-.warn{color:#ffb09c!important;overflow-wrap:anywhere}.code{display:flex;gap:12px;align-items:center;justify-content:space-between}.code b{font:700 44px/1 "Pixelify Sans",monospace;user-select:text;-webkit-user-select:text}.code .alt{flex:none}#l2 .seg{margin-top:10px}#pl{display:grid;gap:4px;margin-top:6px}#pl div{display:flex;justify-content:space-between;background:#2d1d15;padding:7px 12px;border-radius:4px}#pl .k{color:#ff8c78}#pl .s{color:#c9d47c}
+.mp{width:100%;flex:none;background:#4a5a2a}.sheet input[type=text]{width:100%;min-height:48px;padding:0 12px;border-radius:6px;border:2px solid #59412f;background:#120b07;color:var(--ink);font:600 17px "Chakra Petch",sans-serif;touch-action:auto;user-select:text;-webkit-user-select:text}.sheet label+input{margin-top:4px}button:disabled{opacity:.5}
+.warn{color:#ffb09c!important;overflow-wrap:anywhere}#l2 .seg{margin-top:10px}.pl{display:grid;gap:5px;margin-top:6px}.pl div{display:flex;align-items:center;gap:10px;min-height:44px;background:#2d1d15;padding:0 0 0 12px;border-radius:5px;overflow:hidden}.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl span{font-size:15px;padding-right:12px;white-space:nowrap}.pl button{align-self:stretch;min-height:44px;padding:0 16px;background:#59412f}#rl button{background:var(--lamp);color:#1b0f05;font-weight:700;padding:0 22px}.pl .k{color:#ff8c78}.pl .s{color:#c9d47c}.pl .e{color:var(--dim)}#lh{margin-top:8px}.nar{flex:none}@media(max-height:560px){#l2>.row:last-child{position:sticky;bottom:calc(-14px - var(--sb));background:#21150f;padding:8px 0;margin-top:8px}}
 #wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--panel);padding:10px 18px;border-radius:6px;font-weight:600;text-align:center}
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
@@ -73,7 +73,7 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
   <div class="roles"><button class="role k" id="rk" aria-pressed="true"><b>Killer</b>เล่นเป็น The Outlaw ล่าให้ครบสี่คน</button><button class="role s" id="rs" aria-pressed="false"><b>เซอร์</b>ปั่นไฟ 5 เครื่องแล้วหนีออกไป</button></div>
   <div class="seg" id="lv" role="group" aria-label="ความยากของบอท"><button data-l="easy">ง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div>
   <div class="row"><button class="go" id="go">เล่นกับบอท</button><button class="alt" id="how">วิธีเล่น</button></div>
-  <button class="alt mp" id="mp">เล่นกับเพื่อนออนไลน์</button>
+  <button class="alt mp" id="mp">เล่นออนไลน์</button>
 </main>
 <div id="hud" class="hide">
   <div id="heart"></div><div id="red"></div><div id="marks"></div><div id="cross"></div>
@@ -95,24 +95,25 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
   <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีส้มจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า</p>
   <h3>Killer</h3><p>ฟันหรือยิงเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย ปืนต้องเล็งแป๊บหนึ่งก่อนลั่น ยิงไกล 16 บล็อก แต่ยิงคนเจ็บให้ล้มได้แค่ใน 8 บล็อก บ่วงบาศดึงเข้ามาใกล้ได้จาก 11 บล็อก กระดานที่ล้มแล้วกั้นเชือกได้ รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
-  <h3>เล่นกับเพื่อน</h3><p>สร้างห้องแล้วส่งรหัสหรือลิงก์ให้เพื่อน เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
+  <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
   <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q ยิง E บ่วงบาศ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   <div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet hide"><div><h2>หยุดเกมชั่วคราว</h2>
   <label for="sens">ความไวกล้อง</label><input type="range" id="sens" min="0.4" max="2.2" step="0.1"><label for="vol">เสียง</label><input type="range" id="vol" min="0" max="1" step="0.05">
   <div class="row"><button class="go" id="res">เล่นต่อ</button><button class="alt" id="quit">ออกไปเมนู</button></div></div></div>
 <div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="nums" id="en"></div><div id="er"></div><div class="row"><button class="go" id="again">เล่นอีกรอบ</button><button class="alt" id="back">เมนู</button></div></div></div>
-<div id="shRoom" class="sheet hide"><div><h2>เล่นกับเพื่อน</h2><p id="ln" class="warn hide" role="alert"></p>
-  <div id="l1"><label for="nm">ชื่อของคุณ</label><input type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ไม่เกิน 12 ตัวอักษร">
-    <div class="row"><button class="go" id="mk">สร้างห้อง</button></div>
-    <label for="cd">มีรหัสห้องแล้ว</label><div class="row in"><input type="text" id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 5 ตัว"><button class="alt" id="jn">เข้าห้อง</button></div><p id="lw" aria-live="polite"></p><div class="row"><button class="alt" id="lx">กลับ</button></div></div>
-  <div id="l2" class="hide"><div class="code"><b id="rc"></b><button class="alt" id="cp">คัดลอกลิงก์</button></div><p id="lh"></p><div id="pl"></div>
+<div id="shRoom" class="sheet hide"><div><h2 id="lt2">เล่นออนไลน์</h2><p id="ln" class="warn hide" role="alert"></p>
+  <label for="nm">ชื่อของคุณ</label><input type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ไม่เกิน 12 ตัวอักษร">
+  <div id="l1"><div class="row"><button class="go" id="qk">เล่นเลย</button></div>
+    <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div id="rl" class="pl"></div>
+    <div class="row"><button class="alt" id="pv">เปิดห้องเฉพาะเพื่อน</button><button class="alt nar" id="lx">กลับ</button></div></div>
+  <div id="l2" class="hide"><div class="row"><button class="alt mp" id="cp">ชวนเพื่อน</button></div><p id="lh"></p><div id="pl" class="pl"></div>
     <div class="seg"><button id="sk_">เป็น Killer</button><button id="ss_">เป็นเซอร์</button></div><div class="seg" id="lv2" role="group" aria-label="ความยากของบอท"><button data-l="easy">บอทง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div><p id="lg" class="hide">รอเจ้าของห้องกดเริ่ม</p>
-    <div class="row"><button class="go" id="st">เริ่มเกม</button><button class="alt" id="lq">ออกจากห้อง</button></div></div></div></div>
+    <div class="row"><button class="go" id="st">เริ่มเลย</button><button class="alt" id="lq">ออกจากห้อง</button></div></div></div></div>
 <script src="assets.js?v=4"></script>
-<script src="engine.js?v=4"></script>
-<script src="game.js?v=4"></script>
-<script src="net.js?v=4"></script>
-<script src="main.js?v=4"></script>
+<script src="engine.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="net.js?v=5"></script>
+<script src="main.js?v=5"></script>
 </body>
 </html>
