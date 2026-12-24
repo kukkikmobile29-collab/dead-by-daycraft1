@@ -57,6 +57,7 @@ function floodLight() {
   };
   let q = [];
   for (let i = 0; i < N3; i++) if (V[i] && T[V[i]].em) { LB[i] = T[V[i]].em; q.push(i); }
+  if (typeof XM !== 'undefined') for (const [x, y, z, m] of XM.glow) if (inside(x, y, z)) { const i = vi(x, y, z); if (!full(x, y, z) && LB[i] < m) { LB[i] = m; q.push(i); } }
   run(LB, q); q = [];
   for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) for (let y = NY - 1; y >= 0; y--) {
     const i = vi(x, y, z), k = KIND[V[i]]; if (V[i] && k <= 3) break;
@@ -65,6 +66,10 @@ function floodLight() {
   // only borders of the open-sky volume can spread sideways
   for (let y = 0; y < NY; y++) for (let z = 1; z < NZ - 1; z++) for (let x = 1; x < NX - 1; x++) { const i = vi(x, y, z); if (LS[i] === 15 && (LS[i + 1] < 15 || LS[i - 1] < 15 || LS[i + NX] < 15 || LS[i - NX] < 15)) q.push(i); }
   run(LS, q);
+}
+function spreadLamps(L) { // adds more lamps to block light that is already worked out
+  const q = [], D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const [x, y, z, m] of L) if (inside(x, y, z) && !full(x, y, z)) { const i = vi(x, y, z); if (LB[i] < m) { LB[i] = m; q.push([x, y, z]); } }
+  for (let h = 0; h < q.length; h++) { const [x, y, z] = q[h], e = LB[vi(x, y, z)] - 1; if (e <= 0) continue; for (const [a, b, c] of D) { const X = x + a, Y = y + b, Z = z + c; if (!inside(X, Y, Z) || full(X, Y, Z)) continue; const j = vi(X, Y, Z); if (LB[j] < e) { LB[j] = e; q.push([X, Y, Z]); } } }
 }
 const _l = [0, 0];
 function lightAt(x, y, z) { // smooth block and sky light at a point, 0..15
@@ -88,6 +93,7 @@ function boxesOf(v, a, x, y, z, vis) { // block shapes in cell units; vis = for 
     for (const [y0, y1] of hs) { if (c[0]) o.push([.5 + r, y0, .5 - w, 1, y1, .5 + w]); if (c[1]) o.push([0, y0, .5 - w, .5 - r, y1, .5 + w]); if (c[2]) o.push([.5 - w, y0, .5 + r, .5 + w, y1, 1]); if (c[3]) o.push([.5 - w, y0, 0, .5 + w, y1, .5 - r]); }
     return o;
   }
+  if (k === 13 && !vis) return [[.12, 0, .12, .88, 1.5, .88]];
   if (!vis) return [];
   if (k === 6) return [[0, 0, 0, 1, t.trap ? .1875 : .0625, 1]];
   return [];
@@ -154,7 +160,7 @@ async function loadTiles() {
   const N = W.tiles, [a, b] = await Promise.all([loadImg(N.rgb), loadImg(N.a)]), w = a.width, H = a.height, c = document.createElement('canvas'); c.width = w; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(a, 0, 0); const p = g.getImageData(0, 0, w, H).data; g.drawImage(b, 0, 0); const q = g.getImageData(0, 0, w, H).data, n = N.n, o = new Uint8Array(n * 4096);
   for (let i = 0; i < n; i++) { const ox = i % N.cols * 32, oy = (i / N.cols | 0) * 32; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const s = ((oy + y) * w + ox + x) * 4, d = (i * 1024 + y * 32 + x) * 4; o[d] = p[s]; o[d + 1] = p[s + 1]; o[d + 2] = p[s + 2]; o[d + 3] = q[s]; } }
-  if (tileTex) gl.deleteTexture(tileTex); tileTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tileTex); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 32, 32, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, o); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  const X = (W.extra || []).concat(W.extra ? XM.frosted(o, n) : []); W.nt = n + X.length; if (tileTex) gl.deleteTexture(tileTex); tileTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tileTex); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 32, 32, W.nt, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 32, 32, n, gl.RGBA, gl.UNSIGNED_BYTE, o); X.forEach((t, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, n + i, 32, 32, 1, gl.RGBA, gl.UNSIGNED_BYTE, t)); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 }
 async function loadSheet() {
@@ -184,13 +190,17 @@ function meshChunk(cx, cz) {
       let cap = f === 2 || f === 3; const ax = isFull ? an & 3 : 0;
       if (ax === 1 || ax === 2) { cap = ax === 1 ? f < 2 : f > 3; if (!cap && (ax === 1 ? true : f < 2)) UV = UV.map(([u, v]) => [v, u]); }
       let sh = fs; if (isFull) sh = P.map((p) => { const s = [p[0] * 2 - 1, p[1] * 2 - 1, p[2] * 2 - 1], q = [nx, ny, nz], ks = [0, 1, 2].filter((k) => !q[k]), d1 = [...q], d2 = [...q], d3 = [...q]; d1[ks[0]] = s[ks[0]]; d2[ks[1]] = s[ks[1]]; d3[ks[0]] = s[ks[0]]; d3[ks[1]] = s[ks[1]]; const a = +full(X + d1[0], Y + d1[1], Z + d1[2]), c = +full(X + d2[0], Y + d2[1], Z + d2[2]), e = +full(X + d3[0], Y + d3[1], Z + d3[2]); return fs * AO[a && c ? 0 : 3 - a - c - e]; });
-      quad(P.map((p) => [X + p[0], Y + p[1], Z + p[2]]), UV, cap ? t.top : t.side, sh, t.glow, [nx, ny, nz], two);
+      const sn = f === 2 && y1 > .1 && XM.map && !t.xm ? XM.snowy(X, Y, Z, t) : -1; if (sn >= 0) UV = P.map((p) => [p[0], p[2]]); quad(P.map((p) => [X + p[0], Y + p[1], Z + p[2]]), UV, sn >= 0 ? sn : cap ? t.top : t.side, sh, sn >= 0 ? 0 : t.glow, [nx, ny, nz], two);
+      if (f === 2 && sn < 0 && isFull && XM.map) { const th = XM.thin(X, Y, Z, t); if (th >= 0) quad(P.map((p) => [X + p[0], Y + p[1] + .012, Z + p[2]]), P.map((p) => [p[0], p[2]]), th, sh, 0, [nx, ny, nz], true); }
+      if (f !== 2 && f !== 3 && edge && t.k < 4 && y1 > .4 && XM.map && Y > 1 && !t.xm && XM.snowy(X, Y, Z, t) >= 0) { const e = .012, m = XM.B, Q = P.map((p) => [X + p[0] + nx * e, Y + p[1], Z + p[2] + nz * e]), h = (q) => nx ? q[2] - Z : q[0] - X, s0 = Array.isArray(sh) ? Math.max(...sh) : sh, lamp = XM.lampAt(X, Y, Z, nx, nz); quad(Q, Q.map((q) => [h(q), Math.min(1, Y + y1 - q[1])]), XM.map.ice && lamp && isFull ? m.ice : m.edge, s0, 0, [nx, ny, nz], true); if (lamp && (isFull || y0 === 0)) { const d = XM.map.ice ? .3 : .16, F_ = P.map((p, q) => [X + p[0] + nx * .034, Y + (P[q][1] === y1 ? y1 : y1 - 1) - d, Z + p[2] + nz * .034]); quad(F_, F_.map((q) => [h(q), Y + y1 - d - q[1]]), m['light' + ((X + Z) & 1)], 1, 1, [nx, ny, nz], true); } }
+      else if (isFull && f !== 2 && f !== 3 && Y === 4 && XM.map && !t.leafy && !t.xm && XM.rnd(X, Z, 50 + f) < .035 && inside(X + nx, Y, Z + nz) && !V[vi(X + nx, Y, Z + nz)] && LS[vi(X + nx, Y, Z + nz)] > 11) quad(P.map((p) => [X + p[0] + nx * .03, Y + p[1], Z + p[2] + nz * .03]), P.map((p) => [nx ? p[2] : p[0], 1 - p[1]]), XM.B.wreath, 1, 0, [nx, ny, nz], true);
     }
   };
   for (let Y = 1; Y < NY; Y++) for (let Z = cz * CH; Z < Math.min(NZ, cz * CH + CH); Z++) for (let X = cx * CH; X < Math.min(NX, cx * CH + CH); X++) {
     const i = vi(X, Y, Z), v = V[i]; if (!v) continue; ty_ = v << 8; const t = T[v], an = AX[i], k = t.k;
     if (k === 0) { box(X, Y, Z, FULL[0], t, an, false, true); continue; }
-    if (k === 5 || k === 7) { const l = k === 5 && an && W.corn.length ? W.corn[an - 1] : t.side, e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
+    if (k > 10) { for (const [b, u] of XM.shape(k, an)) box(X, Y, Z, b, typeof u === 'object' ? { ...u, xm: 1 } : { side: u ? t.top : t.side, top: k === 11 ? t.top : t.side, glow: 0, xm: 1, name: '' }, 0, false, false); continue; }
+    if (k === 5 || k === 7) { let l = k === 5 && an && W.corn.length ? W.corn[an - 1] : t.side; if (XM.map && XM.fr.has(l) && LS[vi(X, Y, Z)] > 13) l = XM.fr.get(l); const e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
     if (t.ladder) { const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => full(X + a, Y, Z + b)) || [0, 1], x = X + .5 + w[0] * .44, z = Z + .5 + w[1] * .44, a = w[1] ? .5 : 0, b = w[0] ? .5 : 0; quad([[x - a, Y, z - b], [x + a, Y, z + b], [x + a, Y + 1, z + b], [x - a, Y + 1, z - b]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.side, .8, 0, [0, 0, 0], true); continue; }
     if (k === 9) { const a = 5 / 16, b = 11 / 16, h = 7 / 16, u0 = 0, u1 = 6 / 16, F = [[[a, b], [b, b]], [[b, b], [b, a]], [[b, a], [a, a]], [[a, a], [a, b]]]; for (const [p, q] of F) quad([[X + p[0], Y, Z + p[1]], [X + q[0], Y, Z + q[1]], [X + q[0], Y + h, Z + q[1]], [X + p[0], Y + h, Z + p[1]]], [[u0, 9 / 16], [u1, 9 / 16], [u1, 2 / 16], [u0, 2 / 16]], t.side, 1, 1, [0, 0, 0], true); quad([[X + a, Y + h, Z + b], [X + b, Y + h, Z + b], [X + b, Y + h, Z + a], [X + a, Y + h, Z + a]], [[0, 15 / 16], [u1, 15 / 16], [u1, 9 / 16], [0, 9 / 16]], t.side, 1, 1, [0, 0, 0], true); continue; }
     if (k === 10) { for (const [b, l] of [[[.06, 0, 0, .31, .25, 1], 0], [[.69, 0, 0, .94, .25, 1], 0], [[0, .19, .06, 1, .44, .31], 0], [[0, .19, .69, 1, .44, .94], 0], [[.31, 0, .02, .69, .07, .98], 1]]) box(X, Y, Z, b, l ? { ...t, side: t.top, glow: 1 } : { ...t, top: t.side, glow: 0 }, 0, false, false); continue; } // campfire logs; the flames are drawn every frame
@@ -222,6 +232,15 @@ class Model {
     else { x *= a.f; i = Math.min(Math.floor(x), n - 1); j = Math.min(i + 1, n - 1); h = Math.max(0, i - 1); k = Math.min(j + 1, n - 1); u = Math.min(1, x - i); }
     const u2 = u * u, u3 = u2 * u, w0 = (-u3 + 2 * u2 - u) / 2, w1 = (3 * u3 - 5 * u2 + 2) / 2, w2 = (-3 * u3 + 4 * u2 + u) / 2, w3 = (u3 - u2) / 2, S = this.nb * 12, p = i * S, q = j * S, y = h * S, z = k * S, m = a.m, at = (c) => m[y + c] * w0 + m[p + c] * w1 + m[q + c] * w2 + m[z + c] * w3;
     for (let b = 0; b < this.nb; b++) { const s = b * 12; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[s + r * 4 + c] = at(s + r * 3 + c) / 8192; o[s + r * 4 + 3] = at(s + 9 + r) / 128; } } return o;
+  }
+  ease(clip, chains) { // evens out limbs that jump for a single frame of a loop. chains: [parent, child, grandchild...]; the turn at every joint is averaged with its neighbours and the limb is put back together at its joints
+    const a = this.an[clip]; if (!a) return; const n = a.n, S = this.nb * 12, src = a.m, m = a.m = a.m.slice(), K = 8192, id = (x) => this.bones.indexOf(x), R9 = (M_, i, b) => { const p = i * S + b * 12, o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(M_[p + r * 3 + c] / K); return o; }, T3 = (M_, i, b) => { const p = i * S + b * 12 + 9; return [M_[p], M_[p + 1], M_[p + 2]]; };
+    const mul = (A, B, t) => { const o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { let v = 0; for (let k = 0; k < 3; k++) v += (t ? A[k * 3 + r] : A[r * 3 + k]) * B[k * 3 + c]; o.push(v); } return o; }, app = (A, v) => [0, 1, 2].map((r) => A[r * 3] * v[0] + A[r * 3 + 1] * v[1] + A[r * 3 + 2] * v[2]);
+    const ortho = (M_) => { const x = [M_[0], M_[3], M_[6]], y = [M_[1], M_[4], M_[7]], lx = Math.hypot(...x); for (let i = 0; i < 3; i++) x[i] /= lx; const d = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; for (let i = 0; i < 3; i++) y[i] -= d * x[i]; const ly = Math.hypot(...y); for (let i = 0; i < 3; i++) y[i] /= ly; const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; };
+    for (const ch of chains) for (let j = 1; j < ch.length; j++) { const P = id(ch[j - 1]), C = id(ch[j]); if (P < 0 || C < 0) continue; const H = Array(9).fill(0), g = [0, 0, 0], L = [];
+      for (let i = 0; i < n; i++) { const A = R9(src, i, P), B = R9(src, i, C), t = T3(src, i, C).map((v, q) => v - T3(src, i, P)[q]); L.push(mul(A, B, true)); for (let r = 0; r < 3; r++) { const w = [0, 1, 2].map((c) => A[r * 3 + c] - B[r * 3 + c]); for (let c = 0; c < 3; c++) { g[c] += w[c] * t[r]; for (let e = 0; e < 3; e++) H[c * 3 + e] += w[c] * w[e]; } } }
+      const tr = (H[0] + H[4] + H[8]) * 1e-7; H[0] += tr; H[4] += tr; H[8] += tr; const det = H[0] * (H[4] * H[8] - H[5] * H[7]) - H[1] * (H[3] * H[8] - H[5] * H[6]) + H[2] * (H[3] * H[7] - H[4] * H[6]), D3 = (c) => { const q = H.slice(); for (let r = 0; r < 3; r++) q[r * 3 + c] = g[r]; return (q[0] * (q[4] * q[8] - q[5] * q[7]) - q[1] * (q[3] * q[8] - q[5] * q[6]) + q[2] * (q[3] * q[7] - q[4] * q[6])) / det; }, piv = [D3(0), D3(1), D3(2)]; this.piv = (this.piv || {}); this.piv[ch[j]] = piv;
+      for (let i = 0; i < n; i++) { const u = L[(i + n - 1) % n], v = L[i], w = L[(i + 1) % n], l = ortho(v.map((x, q) => x * .5 + (u[q] + w[q]) * .25)), A = R9(m, i, P), B = mul(A, l), at = app(A, piv).map((x, q) => x + T3(m, i, P)[q]), t = app(B, piv), p = i * S + C * 12; for (let q = 0; q < 9; q++) m[p + q] = Math.round(B[q] * K); for (let q = 0; q < 3; q++) m[p + 9 + q] = Math.round(at[q] - t[q]); } }
   }
   calm(clip) { // takes the sudden jerk out of a standing loop: the frames around it become one slow move
     const a = this.an[clip]; if (!a || !a.loop) return; const S = this.nb * 12, n = a.n, m = a.m = a.m.slice(), bad = [];
@@ -285,11 +304,14 @@ function bill(x, y, z, s, k, c, a) { const r = cam.r, u = cam.u; pushQuad([x - (
 function decal(x, y, z, sx, sz, yaw, k, c, a) { const cs = Math.cos(yaw), sn = Math.sin(yaw), P = []; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x + cs * i * sx + sn * j * sz, y, z - sn * i * sx + cs * j * sz); pushQuad(P, k, c, a); }
 function drawFX() {
   for (const p of FX) { if (p.draw) { p.draw(p, p.t / p.life); continue; } const u = p.t / p.life, a = p.a * (u > .6 ? (1 - u) / .4 : 1); if (Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < (p.flat ? 0 : 1)) continue; if (p.flat) decal(p.x, p.y, p.z, p.s, p.s * 1.25, p.yaw, p.k, p.c, Math.min(.99, a)); else bill(p.x, p.y, p.z, p.s1 ? lerp(p.s, p.s1, u) : p.s * (1 - u * .5), p.k, p.c, Math.min(.99, a)); }
-  if (PACK) { const A_ = [], B_ = [], sh = !!PACK.pack.g.shw; for (let i = 0; i < quads.length; i += 4) { if (sh && quads[i + 1] === 'shadow') continue; const c = quads[i + 2]; (c[0] > 1.001 || quads[i + 1] === 'glow' || quads[i + 1][0] === 'f' ? B_ : A_).push(quads[i], quads[i + 1], c, quads[i + 3]); } quads.length = 0; for (const q of [A_, B_]) for (const v of q) quads.push(v); quadN[0] = A_.length / 4 * 6; quadN[1] = B_.length / 4 * 6; }
-  const n = quads.length / 4; if (!n) { if (PACK) PACK.end([0, 0]); return; } if (!qb) { qv = gl.createVertexArray(); qb = gl.createBuffer(); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 36, o); }); }
+  if (PACK) { XM.fall(); const A_ = [], B_ = [], sh = !!PACK.pack.g.shw; for (let i = 0; i < quads.length; i += 4) { if (sh && quads[i + 1] === 'shadow') continue; const c = quads[i + 2]; (c[0] > 1.001 || quads[i + 1] === 'glow' || quads[i + 1][0] === 'f' ? B_ : A_).push(quads[i], quads[i + 1], c, quads[i + 3]); } quads.length = 0; for (const q of [A_, B_]) for (const v of q) quads.push(v); quadN[0] = A_.length / 4 * 6; quadN[1] = B_.length / 4 * 6; }
+  const n = quads.length / 4; if (!n) { if (PACK) PACK.end([0, 0]); else XM.fall(); return; } if (!qb) { qv = gl.createVertexArray(); qb = gl.createBuffer(); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 36, o); }); }
   if (qd.length < n * 54) qd = new Float32Array(n * 54 * 2); let w = 0; const UV = [0, 1, 1, 1, 1, 0, 0, 0];
   for (let i = 0; i < n; i++) { const P = quads[i * 4], s = SHEET[quads[i * 4 + 1]], c = quads[i * 4 + 2], a = quads[i * 4 + 3]; for (const j of [0, 1, 2, 0, 2, 3]) { qd[w++] = P[j * 3]; qd[w++] = P[j * 3 + 1]; qd[w++] = P[j * 3 + 2]; qd[w++] = (s + .02 + UV[j * 2] * .96) / 14; qd[w++] = UV[j * 2 + 1]; qd[w++] = c[0]; qd[w++] = c[1]; qd[w++] = c[2]; qd[w++] = a; } } quads.length = 0;
   if (PACK) { gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, qd.subarray(0, w), gl.DYNAMIC_DRAW); return PACK.end(quadN); }
+  drawQuads(w); XM.fall();
+}
+function drawQuads(w) {
   use('quad'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fxTex); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, qd.subarray(0, w), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w / 9); gl.disable(gl.BLEND); gl.depthMask(true);
 }
 

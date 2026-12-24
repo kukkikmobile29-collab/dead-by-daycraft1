@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=16">
+<link rel="stylesheet" href="kit.css?v=17">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=16', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=17', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--ink:#f2ead9;--dim:#b5aa9a;--gold:#ffd769;--red:#ff7a68;--grn:#b9dd84;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -75,6 +75,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #cc{position:absolute;left:calc(16px + var(--sl));bottom:24%;padding:4px 40px 6px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,rgba(6,4,6,.86) 60%,transparent);clip-path:inset(0 100% 0 0);line-height:1.2;text-shadow:2px 2px 0 #000}#cc.on{clip-path:inset(0);transition:clip-path .28s steps(9)}#cc b{display:block;font-size:32px}#cc span{color:var(--c);font-weight:700}
 #cf{position:absolute;inset:0;opacity:0;transition:opacity .25s}#cf.red,#cf.void,#cf.frost{opacity:.42;transition:none}#cf.red{background:#a3100c}#cf.void{background:#4a1590}#cf.frost{background:#a9d5f2}
 #mo{min-height:48px;flex:none;font-size:20px}
+/* outfits */
+.of{display:grid;gap:4px;margin:-2px 0 8px}.of .pl{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;text-align:left}.of i{width:20px;height:20px;box-shadow:0 0 0 2px #0a080a}#sa{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px}#sa .pl{min-height:44px;padding:0 4px}
 /* shader packs */
 #shl,#shp{display:grid;gap:6px;margin:6px 0}#shl div{display:flex;gap:6px}#shl .pl{min-height:48px;padding:0 10px;text-align:left}#shl .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#shp{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#shp .pl{min-height:44px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}#sha{width:100%;min-height:48px}
 /* moving the buttons around */
@@ -120,7 +122,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
     <div id="acts"><button class="pl" id="mp">เล่นออนไลน์</button><button class="pl hide" id="cp">ชวนเพื่อน</button><button class="go" id="go">เริ่มเกม</button></div>
   </div>
   <section id="side" class="hide"><div class="hd"><h2 id="sh2"></h2><button class="pl" id="sx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div>
-    <div id="ss" class="scr"><div id="sg"></div></div>
+    <div id="ss" class="scr"><div id="sa"></div><div id="sg"></div></div>
     <div id="sf"><input class="slot" type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ชื่อของคุณ" aria-label="ชื่อของคุณ"><div class="row"><button class="go" id="up">เพิ่มสกิน</button><button class="pl" id="arm"></button><button class="pl" id="del">ลบ</button></div><p id="sn" aria-live="polite"></p></div>
     <div id="kl" class="scr"></div><div id="pp" class="hide"><div id="pw"></div><div id="pi"><span><b id="pn"></b><span id="pd"></span></span><button class="pl" id="pe"></button></div><div class="scr"><div id="ps"></div><div id="pg2"></div></div></div><button class="go" id="mo">ดูโมริ</button><input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/*" class="hide"></section>
 </main>
@@ -146,6 +148,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h3>เพิร์คและไอเทม</h3><p>ใส่เพิร์คได้ 4 ช่องแยกฝั่ง Killer กับเซอร์ กดปุ่มเพิร์คในล็อบบี้ ในด่านมีหีบ 6 ใบ เซอร์ค้นแล้วได้ไอเทมสุ่ม พกได้ทีละชิ้น แตะปุ่มไอเทมเพื่อใช้ ถ้าเห็นโทเท็มติดไฟ ให้ล้างเพื่อหยุดคำสาปของ Killer</p>
   <h3>สกิน</h3><p>แตะรูปหน้าของคุณมุมขวาบน แล้วเลือกไฟล์สกิน Minecraft จากเครื่อง ใช้ได้ตั้งแต่ 64×64 ถึง 512×512 ทั้งแขนปกติและแขนเรียว ใส่ตอนเล่นเป็นเซอร์ และเพื่อนในห้องเห็นด้วย</p>
   <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
+  <h3>คริสต์มาส</h3><p>Killer ทุกตัวมีชุดคริสต์มาสและชุดน้ำแข็ง แตะรูป Killer ในล็อบบี้แล้วเลือกชุดได้ เอฟเฟคสกิลเปลี่ยนตามชุด เซอร์เลือกหมวกหรือผ้าพันคอได้ในหน้าสกิน ทั้งหมดเป็นแค่หน้าตา พลังเท่าเดิม ระวังตุ๊กตาหิมะกับต้นคริสต์มาสขวางทาง</p>
   <h3>Shader</h3><p>ใช้ shader pack ของ Minecraft Java ได้ เข้าตั้งค่า กด Shader แล้วเลือกไฟล์ .zip เห็นเฉพาะเครื่องของคุณ ถ้ากระตุกให้ลดความคมหรือระดับกราฟิก</p>
   <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 (เซอร์ Q ไอเทม E Dead Hard) R โมริ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   </div><div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
@@ -169,16 +172,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="assets.js?v=16"></script>
-<script src="engine.js?v=16"></script>
-<script src="skins.js?v=16"></script>
-<script src="game.js?v=16"></script>
-<script src="mori.js?v=16"></script>
-<script src="perks.js?v=16"></script>
-<script src="net.js?v=16"></script>
-<script src="edit.js?v=16"></script>
-<script src="main.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="shui.js?v=16"></script>
+<script src="assets.js?v=17"></script>
+<script src="engine.js?v=17"></script>
+<script src="xmas.js?v=17"></script>
+<script src="outfit.js?v=17"></script>
+<script src="skins.js?v=17"></script>
+<script src="game.js?v=17"></script>
+<script src="skillfx.js?v=17"></script>
+<script src="mori.js?v=17"></script>
+<script src="perks.js?v=17"></script>
+<script src="net.js?v=17"></script>
+<script src="edit.js?v=17"></script>
+<script src="main.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="shui.js?v=17"></script>
 </body>
 </html>
