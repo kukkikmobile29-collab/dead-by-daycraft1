@@ -4,7 +4,7 @@ const C = {
   gensNeeded: 5, repair: 1.5, great: 2.5, miss: 10, kick: 12, regress: .9, matchTime: 600, heal: 6, bleed: 110, hookPhase: 60, gate: 18, collapse: 120, terror: 30,
   sWalk: 3.8, sRun: 4.92, sSneak: 1.7, sCrawl: .95, kRun: 5.7, kWalk: 5.53, kCarry: 4.15, kLunge: 7, kWipe: .86, kMiss: 1.3, kSkill: 1.38,
   swing: .3, wipe: 2.1, missCd: 1.4, reach: 3.3, half: 1, protect: 1.3, burst: 1.8, stun: 2, breakT: 1.9, pickup: 1.6, hook: 1.5, kickT: 1.2, kVault: 1.3,
-  shotRange: 16, shotCd: 18, shotMiss: 14, shotHalf: .95, lassoRange: 11.5, lassoCd: 20, lassoHalf: 1.25, lassoPull: .9, bloodlust: [15, 25, 35],
+  shotRange: 16, shotCd: 20, shotMiss: 14, shotHalf: .75, shotAim: .65, shotDown: 8, lassoRange: 11.5, lassoCd: 24, lassoMiss: 20, lassoHalf: 1.1, lassoAim: .4, lassoPull: .9, lassoStop: 3.9, bloodlust: [15, 25, 35],
 };
 const mapX = (rx) => rx + 88.5, mapZ = (rz) => rz + 90.5, mc = (deg) => -deg * Math.PI / 180, GY = 2;
 const D = {
@@ -169,7 +169,7 @@ function actK(k, o) {
   }
 }
 function finishK(k) { // when a locked action ends
-  const o = k.job, m = k.mode; k.job = null; k.mode = 'free'; if (!o) return; const p = o.p;
+  const o = k.job, m = k.mode; k.job = null; k.mode = 'free'; if (!o) return; if (m === 'aim') return o.id === 'gun' ? fireGun(k, o.err) : throwLasso(k, o.err); const p = o.p;
   if (m === 'pickup' && p.hp === 0 && alive(p) && p.mode === 'free') { k.carry = p; p.mode = 'carried'; p.wig = 0; p.use = null; p.pose.stop(); }
   if (m === 'hook' && k.carry && !p.who) { const v = k.carry; k.carry = null; v.mode = 'hooked'; v.hookP = p; p.who = v; v.hooks++; v.hookT = C.hookPhase; v.hookAt = G.t; v.tries = 0; v.a = p.a; G.stats.hooks++; gsfx('random.anvil_use', p, .85, .65, 40); gsfx('mob.endermen.scream', null, .7, .65); gsfx('block.bell.hit', null, .45, 1.45); gburst(18, p.x, p.y + 2.2, p.z, 'blood'); if (v.hooks >= 3) { die(v); } else say(`${v.name} ถูกแขวน (เฟส ${v.hooks}/3)`, 'k'); k.patrol = null; k.after = G.t + 8; }
   if (m === 'break' && p.st === 1) { p.st = 2; p.busy = 0; p.t = 0; p.clip = 'break'; p.ob.on = false; gsfx('random.break', p, 1, .72, 24); gsfx('dig.wood', p, 1, .55, 24); gburst(26, p.x, p.y + .5, p.z, 'debris'); }
@@ -182,18 +182,25 @@ function resolveSwing(k) {
   for (const s of G.surv) { if (!standing(s) || s.prot > G.t || s.mode === 'locker' || Math.abs(s.y - k.y) > 2.1) continue; let sc = 99; for (const q of k.peer || s.peer ? [s, ...s.hist] : [s]) { const dx = q.x - k.x, dz = q.z - k.z, al = dx * fx_ + dz * fz, pe = Math.abs(dx * fz - dz * fx_), hug = Math.hypot(dx, dz) < 1.15 && al > -.25; if (hug || (al >= .1 && al <= C.reach && pe <= C.half)) sc = Math.min(sc, Math.max(0, al) + pe * 1.3); } if (sc < best && [1.5, 1, .4].some((h) => clearLine(k.x, k.y + 1.6, k.z, s.x, s.y + h, s.z, .2))) { best = sc; hit = s; } }
   if (hit) { k.swing = 0; hurt(hit); k.chaseT = 0; lock(k, 'wipe', k.carry ? 1 : C.wipe, 'attack_wipe'); k.pose.act.dur = k.carry ? 1 : C.wipe; } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : C.missCd; lock(k, 'miss', t, 'attack_miss'); }
 }
-function shoot(k, err = 0) {
-  if (busy(k) || k.gunCd > 0 || k.carry) return false; const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a), ex = k.x, ey = k.y + 1.55, ez = k.z; let stop = C.shotRange; for (let d = 1; d <= C.shotRange; d += .3) if (solidAt(ex + fx_ * d, ey - .1, ez + fz * d)) { stop = d; break; }
+function shoot(k, err = 0) { // draw and aim first, the shot goes off when the aim ends
+  if (busy(k) || k.swing || k.gunCd > 0 || k.carry) return false; lock(k, 'aim', C.shotAim, 'skill_aim'); k.job = { id: 'gun', err }; gsfx('random.click', k, 1, .62, 24); gsfx('random.lever_click', k, 1, .7, 24); const ax = Math.sin(k.a), az = Math.cos(k.a);
+  for (const s of G.surv) { const d = dist(k, s); if (standing(s) && s.mode !== 'locker' && d < C.shotRange && ((s.x - k.x) * ax + (s.z - k.z) * az) / d > .94) tell(s, 'คาวบอยกำลังเล็ง หักหลบ!', 'bad'); } return true;
+}
+function fireGun(k, err) {
+  const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a), ex = k.x, ey = k.y + 1.55, ez = k.z; let stop = C.shotRange; for (let d = 1; d <= C.shotRange; d += .3) if (solidAt(ex + fx_ * d, ey - .1, ez + fz * d)) { stop = d; break; }
   let hit = null, best = 99; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const dx = s.x - ex, dz = s.z - ez, al = dx * fx_ + dz * fz, pe = Math.hypot(dx * fz - dz * fx_, (s.y + 1.05 - ey) * .65); if (al < .8 || al > stop + .5 || pe > C.shotHalf) continue; if (al < best) { best = al; hit = s; } }
   lock(k, 'skill', .8); k.pose.play('skill_shriek'); gsfx('firework.blast', k, 1, 1.45, 44); gsfx('random.explode', k, .72, 1.85, 44); const r = -Math.cos(a) * .3, rz = Math.sin(a) * .3, L = hit ? best : stop; pub({ tr: [[ex + fx_ * .9 + r, ey - .15, ez + fz * .9 + rz].map(r2), [ex + fx_ * L, ey - .2, ez + fz * L].map(r2)] }); gburst(8, ex + fx_ * 1.1 + r, ey - .1, ez + fz * 1.1 + rz, 'ember'); gburst(3, ex + fx_ * 1.1 + r, ey, ez + fz * 1.1 + rz, 'smoke'); to(k, { sh: .2 }); if (!hit && stop < C.shotRange) gburst(8, ex + fx_ * (stop - .2), ey, ez + fz * (stop - .2), 'debris');
-  if (hit && hurt(hit, 'ยิงโดน')) { k.gunCd = C.shotCd; lock(k, 'wipe', 1.9); k.chaseT = 0; tell(hit, 'โดนยิง!', 'bad'); } else { k.gunCd = C.shotMiss; tell(k, 'ยิงพลาด'); } return true;
+  const far = hit && hit.hp === 1 && best > C.shotDown && !(hit.prot > G.t);
+  if (far) { hit.prot = G.t + C.protect; hit.flee = G.t + 6; hit.pose.play('injured_hit', .5); gsfx('game.player.hurt', hit, 1, .96, 24); gburst(8, hit.x, hit.y + 1.2, hit.z, 'blood'); k.gunCd = C.shotCd; lock(k, 'wipe', 1.9); tell(k, 'กระสุนเฉี่ยว ไกลเกิน 8 บล็อก'); tell(hit, 'กระสุนเฉี่ยว ยังไม่ล้ม!'); } else if (hit && hurt(hit, 'ยิงโดน')) { k.gunCd = C.shotCd; lock(k, 'wipe', 1.9); k.chaseT = 0; tell(hit, 'โดนยิง!', 'bad'); } else { k.gunCd = C.shotMiss; tell(k, 'ยิงพลาด'); } return true;
 }
-function lasso(k, err = 0) {
-  if (busy(k) || k.lassoCd > 0 || k.carry) return false; const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a); let stop = C.lassoRange; for (let d = 1; d <= stop; d += .3) if (solidAt(k.x + fx_ * d, k.y + 1.4, k.z + fz * d)) { stop = d; break; }
-  let hit = null, best = 99; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker' || s.mode === 'vault') continue; const dx = s.x - k.x, dz = s.z - k.z, al = dx * fx_ + dz * fz, pe = Math.abs(dx * fz - dz * fx_); if (al < 1.2 || al > stop + .6 || pe > C.lassoHalf) continue; if (al < best) { best = al; hit = s; } }
-  k.lassoCd = C.lassoCd; lock(k, 'skill', 1, 'skill_stalk'); gsfx('random.bow', k, 1, .72, 24); G.lasso = { t: 0, v: hit, x: k.x + fx_ * stop, z: k.z + fz * stop, pull: false }; if (!hit) tell(k, 'บ่วงพลาด'); return true;
+function ropeClear(a, b) { const n = Math.max(2, Math.ceil(dist(a, b) / .25)); for (let i = 1; i < n; i++) { const t = i / n, x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t); if (solidAt(x, lerp(a.y, b.y, t) + 1.05, z) || props.pallets.some((p) => p.st === 1 && x > p.ob.x0 && x < p.ob.x1 && z > p.ob.z0 && z < p.ob.z1)) return false; } return true; }
+function lasso(k, err = 0) { if (busy(k) || k.swing || k.lassoCd > 0 || k.carry) return false; lock(k, 'aim', C.lassoAim, 'skill_stalk'); k.job = { id: 'lasso', err }; gsfx('mob.spider.step', k, .9, .65, 24); return true; }
+function throwLasso(k, err) {
+  const a = k.a + err, fx_ = Math.sin(a), fz = Math.cos(a); let stop = C.lassoRange; for (let d = 1; d <= stop; d += .3) if (solidAt(k.x + fx_ * d, k.y + 1.4, k.z + fz * d)) { stop = d; break; }
+  let hit = null, best = 99; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker' || s.mode === 'vault' || s.prot > G.t || !ropeClear(k, s)) continue; const dx = s.x - k.x, dz = s.z - k.z, al = dx * fx_ + dz * fz, pe = Math.abs(dx * fz - dz * fx_); if (al < 1.2 || al > stop + .6 || pe > C.lassoHalf) continue; if (al < best) { best = al; hit = s; } }
+  k.lassoCd = hit ? C.lassoCd : C.lassoMiss; k.mode = 'skill'; k.until = G.t + .6; gsfx('random.bow', k, 1, .72, 24); G.lasso = { t: 0, v: hit, x: k.x + fx_ * stop, z: k.z + fz * stop, pull: false }; if (!hit) tell(k, 'บ่วงพลาด'); return true;
 }
-function tickLasso(dt) { const L = G.lasso; if (!L) return; const k = G.k; L.t += dt; if (L.v && !L.pull && L.t > .3) { if (!standing(L.v) || L.v.mode === 'locker') { G.lasso = null; return; } L.pull = true; if (L.v.use || L.v.mode !== 'free') { L.v.v = null; free(L.v); } k.gunCd = Math.max(k.gunCd, 5); k.pose.play('lasso_pull', C.lassoPull); k.until = G.t + .5; gsfx('leashknot.break', L.v, 1, .72, 24); say('บ่วงเกี่ยว ' + L.v.name, 'k', L.v, 'โดนบ่วงบาศ!'); } if (L.pull) { const v = L.v, d = dist(k, v); if (d > 2.6) { const s = Math.min(d - 2.5, 6.5 * dt), a = dirTo(v, k); moveBody(v, Math.sin(a) * s, Math.cos(a) * s); } v.slow = G.t + .9; } if (L.t > (L.v ? .3 + C.lassoPull : .55)) G.lasso = null; }
+function tickLasso(dt) { const L = G.lasso; if (!L) return; const k = G.k; L.t += dt; if (L.v && !L.pull && L.t > .3) { if (!standing(L.v) || L.v.mode === 'locker') { G.lasso = null; return; } L.pull = true; if (L.v.use || L.v.mode !== 'free') { L.v.v = null; free(L.v); } k.gunCd = Math.max(k.gunCd, 8); k.pose.play('lasso_pull', C.lassoPull); k.mode = 'skill'; k.until = G.t + C.lassoPull + .5; gsfx('leashknot.break', L.v, 1, .72, 24); say('บ่วงเกี่ยว ' + L.v.name, 'k', L.v, 'โดนบ่วงบาศ!'); } if (L.pull) { const v = L.v, d = dist(k, v); if (!ropeClear(k, v)) { G.lasso = null; k.until = G.t + .3; gsfx('leashknot.break', v, 1, 1.3, 24); tell(v, 'เชือกขาดแล้ว วิ่งเลย!', 'good'); tell(k, 'เชือกติดของขวางจนขาด'); return; } if (d <= C.lassoStop) { G.lasso = null; k.until = G.t + .5; return; } { const s = Math.min(d - C.lassoStop + .02, 6.5 * dt), a = dirTo(v, k); moveBody(v, Math.sin(a) * s, Math.cos(a) * s); } } if (L.t > (L.v ? .3 + C.lassoPull : .55)) G.lasso = null; }
 function power() { if (G.powered) return; G.powered = true; for (const g of props.gens) if (!g.done) g.reg = false; gsfx('beacon.activate', null, .9, .9); gsfx('block.bell.hit', null, .9, .7); say('ประตูทางออกมีไฟแล้ว!', 's'); }
 const barType = T.findIndex((t) => t.bars); function setGate(g, open) { const L = []; for (let x = -2; x <= 2; x++) for (let y = 2; y <= 5; y++) L.push([Math.floor(mapX(x)), y, Math.floor(g.bz)]); setBlocks(L, open ? 0 : barType); g.open = open; }
 
@@ -265,7 +272,7 @@ function botKiller(k, dt) {
   const dn = G.surv.filter((s) => s.hp === 0 && alive(s) && s.mode === 'free' && !(s.until > G.t)).sort((a, b) => dist(k, a) - dist(k, b))[0]; if (dn && (!k.tgt || dist(k, k.tgt) > 7 || dist(k, dn) < 4)) { if (dist(k, dn) < 1.8) actK(k, { id: 'pickup', p: dn }); else want = follow(k, dn, dt, true); return { want }; }
   const s = k.tgt; if (s) {
     const d = dist(k, s), los = d < 2 || canSee(k, s), to = dirTo(k, s); if (los && d < 3.1 && s.prot < G.t) { k.face = to; if (Math.abs(wrap(to - k.a)) < .4 && Math.random() < dt / Math.max(.05, L.react * .4)) attack(k); return { want: to }; }
-    if (los && d > 4 && d < 14.5 && k.gunCd <= 0 && s.prot < G.t) { k.aimT += dt; k.face = to; if (k.aimT > .55 * L.gun && Math.abs(wrap(to - k.a)) < .15) { shoot(k, (Math.random() + Math.random() - 1) * L.aim * 2 + (s.mv > 3 ? rnd(-.05, .05) : 0)); k.aimT = 0; return { want: null }; } return { want: to, slow: .6 }; } k.aimT = Math.max(0, k.aimT - dt); if (los && d > 4.5 && d < 10 && k.lassoCd <= 0 && k.gunCd > 3 && Math.abs(wrap(to - k.a)) < .12 && Math.random() < dt * 1.6) { lasso(k, (Math.random() + Math.random() - 1) * L.aim * 2); return { want: null }; }
+    if (los && d > 4 && d < (s.hp === 1 ? C.shotDown - 1 : 13) && k.gunCd <= 0 && s.prot < G.t) { k.aimT += dt; k.face = to; if (k.aimT > .2 * L.gun && Math.abs(wrap(to - k.a)) < .15) { shoot(k, (Math.random() + Math.random() - 1) * L.aim * 2 + (s.mv > 3 ? rnd(-.05, .05) : 0)); k.aimT = 0; return { want: null }; } return { want: to, slow: .6 }; } k.aimT = Math.max(0, k.aimT - dt); if (los && d > 4.5 && d < 10 && k.lassoCd <= 0 && k.gunCd > 3 && Math.abs(wrap(to - k.a)) < .12 && Math.random() < dt * 1.6) { lasso(k, (Math.random() + Math.random() - 1) * L.aim * 2); return { want: null }; }
     want = los && d < 7 && Math.abs(k.y - s.y) < .6 && straight(k.x, k.z, s.x, s.z, k.y, s.y) ? to : follow(k, k.last || s, dt, true); if (!los && k.last && dist(k, k.last) < 1.2 && G.t - k.seenT > 2.2) k.tgt = null; return { want };
   }
   if (k.lk) { const l = k.lk; if (dist(k, l) < 1.7) { k.lk = null; if (Math.random() < .55) actK(k, { id: 'search', p: l }); return { want }; } want = follow(k, { x: l.x + Math.sin(l.a) * 1.1, z: l.z + Math.cos(l.a) * 1.1 }, dt, true); if (want === null) k.lk = null; return { want }; }
@@ -285,11 +292,11 @@ function stepActor(a, dt, want, sp) {
   const ox = a.x, oz = a.z, on = want !== null && want !== undefined, t = on ? sp : 0; a.speed = lerp(a.speed, t, Math.min(1, dt * (t > a.speed ? 14 : 18))); if (on) a.dir = want; if (a.speed > .05) moveBody(a, Math.sin(a.dir) * a.speed * dt, Math.cos(a.dir) * a.speed * dt);
   if (a.y < a.gy) a.y = Math.min(a.gy, a.y + dt * 7); else if (a.y > a.gy) { a.vy += 26 * dt; a.y = Math.max(a.gy, a.y - a.vy * dt); if (a.y === a.gy) a.vy = 0; } else a.vy = 0; const m = Math.hypot(a.x - ox, a.z - oz); a.mv = lerp(a.mv, m / dt, .3); tread(a, m);
 }
-const HOLD_K = ['pickup', 'hook', 'break', 'kick', 'vault', 'search'], SLOW_K = { stun: 0, pickup: 0, hook: 0, break: 0, kick: 0, vault: 0, search: 0, wipe: C.kWipe, miss: C.kMiss, skill: C.kSkill };
+const HOLD_K = ['pickup', 'hook', 'break', 'kick', 'vault', 'search'], SLOW_K = { stun: 0, pickup: 0, hook: 0, break: 0, kick: 0, vault: 0, search: 0, wipe: C.kWipe, miss: C.kMiss, skill: C.kSkill, aim: C.kSkill };
 function moveKiller(k, dt) {
   const r = k.bot ? botKiller(k, dt) : { want: wantOf(k.inp) }; let sp = C.kRun * k.sp; if (!k.bot && k.inp.y < -.2) sp = C.kWalk * .8; if (r.slow) sp *= r.slow; if (k.carry) sp = C.kCarry; const mo = busy(k) ? k.mode : '', T0 = SLOW_K[mo];
   if (T0 !== undefined) sp = T0; else if (k.swing) { sp = C.kLunge; r.want = k.bot && k.tgt ? dirTo(k, k.tgt) : k.a; } else if (k.chaseT > C.bloodlust[0]) sp += k.chaseT > C.bloodlust[2] ? .6 : k.chaseT > C.bloodlust[1] ? .43 : .21; if (k.bot && T0 !== undefined && r.want === null && sp > 0 && k.dir !== undefined) r.want = k.dir;
-  if (k.bot) { r.want = unstick(k, dt, r.want); const f = k.face !== null ? k.face : r.want; k.face = null; if (f !== null && mo !== 'stun' && !HOLD_K.includes(mo)) k.a = turn(k.a, f, dt * 9); } else if (!HOLD_K.includes(mo)) k.a = k.inp.yaw;
+  if (k.bot) { if (mo === 'aim' && k.tgt) k.face = dirTo(k, k.tgt); r.want = unstick(k, dt, r.want); const f = k.face !== null ? k.face : r.want; k.face = null; if (f !== null && mo !== 'stun' && !HOLD_K.includes(mo)) k.a = turn(k.a, f, dt * 9); } else if (!HOLD_K.includes(mo)) k.a = k.inp.yaw;
   if (k.v) vaultMove(k, dt); else stepActor(k, dt, sp > 0 ? r.want : null, sp);
 }
 function moveSurvivor(s, dt) {
