@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>เช็กการเชื่อมต่อ - Dead by Daycraft</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#120b07;color:#f6e9d8;font:17px/1.55 system-ui,sans-serif;padding:24px;max-width:560px}h1{font-size:27px;line-height:1.2;margin:0 0 6px}p{margin:0 0 14px;color:#d8c3aa}li{list-style:none;background:#2a1b14;padding:11px 14px;border-radius:6px;margin:0 0 8px}ul{padding:0}b{float:right}a{color:#f5a33b}</style></head>
+<body><h1>เช็กการเชื่อมต่อ</h1><p>ดูว่าเครื่องและเน็ตนี้เล่นออนไลน์ได้ไหม ใช้เวลาไม่เกิน 40 วินาที</p>
+<ul><li>เซิร์ฟเวอร์จับห้อง <b id="a">กำลังเช็ก</b></li><li>เชื่อมต่อตรง <b id="d">รอ</b></li><li>เชื่อมต่อผ่านตัวกลาง <b id="r">รอ</b></li></ul><p id="s"></p><a href="./">กลับไปเล่นเกม</a>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), base = window.peerjs && peerjs.util.defaultConfig;
+const open = (config) => new Promise((ok, no) => { const p = new Peer(config ? { config } : {}); p.on('open', () => ok(p)); p.on('error', no); setTimeout(() => no(new Error('timeout')), 15000); });
+async function link(config) { const [a, b] = await Promise.all([open(config), open(config)]); $('a').textContent = 'ใช้ได้'; try { return await new Promise((ok, no) => { b.on('connection', (c) => c.on('data', (d) => c.send(d))); const t = performance.now(), c = a.connect(b.id, { reliable: true, serialization: 'json' }); let s; c.on('open', () => { s = performance.now(); c.send({ x: 1 }); }); c.on('data', () => ok([Math.round(s - t), Math.round(performance.now() - s)])); a.on('error', no); setTimeout(() => no(new Error('timeout')), 18000); }); } finally { a.destroy(); b.destroy(); } }
+(async () => { if (!window.Peer) { $('a').textContent = 'โหลดไม่ได้'; return; } let d = 0, r = 0; try { const v = await link(); d = 1; $('d').textContent = `ใช้ได้ (${v[1]} ms)`; } catch (e) { $('d').textContent = 'ไม่ได้ ' + (e.type || e.message); if ($('a').textContent !== 'ใช้ได้') $('a').textContent = 'ใช้ไม่ได้'; }
+  $('r').textContent = 'กำลังเช็ก'; try { const v = await link({ ...base, iceTransportPolicy: 'relay' }); r = 1; $('r').textContent = `ใช้ได้ (${v[1]} ms)`; } catch (e) { $('r').textContent = 'ไม่ได้ ' + (e.type || e.message); }
+  $('s').textContent = r ? 'พร้อมเล่นออนไลน์' : d ? 'น่าจะเล่นได้ ถ้าเข้าห้องเพื่อนไม่ได้ ให้ลองใช้ WiFi' : 'เน็ตนี้เล่นออนไลน์ไม่ได้ ลองเปลี่ยนเป็น WiFi หรือเน็ตอื่น'; })();
+</script></body></html>
