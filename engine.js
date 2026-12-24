@@ -143,7 +143,7 @@ if(d.y>.03){vec2 q=floor(d.xz/(abs(d.y)+.35)*130.);float h=fract(sin(dot(q,vec2(
 vec3 m=normalize(vec3(.55,.5,-.6));float k=dot(d,m);if(k>.9){vec3 mr=normalize(vec3(m.z,0.,-m.x)),mu=cross(m,mr);vec2 e=vec2(dot(d,mr),dot(d,mu))/k/.12;if(abs(e.x)<1.&&abs(e.y)<1.){vec3 x=texture(mt,e*.5+.5).rgb;c+=x*.9;}c+=vec3(.10,.09,.08)*pow(max(0.,(k-.9)*10.),3.);}o=vec4(c,1.);}`);
 }
 const tex2D = (img, near = true, mip = false) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); return t; };
-let tileTex, fxTex, moonTex;
+let tileTex, fxTex, fxSheet, moonTex; async function addFire(src) { if (!src || fxSheet.fire) return; fxSheet.fire = true; const im = await loadImg(src); for (let i = 0; i < 8; i++) fxSheet.x.drawImage(im, i * 16, 0, 16, 16, 384 + i * 64, 0, 64, 64); gl.bindTexture(gl.TEXTURE_2D, fxTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fxSheet.f); }
 async function loadTiles() {
   const N = W.tiles, [a, b] = await Promise.all([loadImg(N.rgb), loadImg(N.a)]), w = a.width, H = a.height, c = document.createElement('canvas'); c.width = w; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(a, 0, 0); const p = g.getImageData(0, 0, w, H).data; g.drawImage(b, 0, 0); const q = g.getImageData(0, 0, w, H).data, n = N.n, o = new Uint8Array(n * 4096);
@@ -153,10 +153,10 @@ async function loadTiles() {
 }
 async function loadSheet() {
   // effect sheet: footprint, spark, smoke, white, glow, shadow
-  const f = document.createElement('canvas'); f.width = 384; f.height = 64; const x = f.getContext('2d'); x.imageSmoothingEnabled = false; const [ft, sp, sm, mo] = await Promise.all([A.ui.dbd_footprint, A.ui.dbd_spark, A.ui.dbd_smoke_puff, A.ui.moon].map(loadImg));
+  const f = document.createElement('canvas'); f.width = 896; f.height = 64; const x = f.getContext('2d'); x.imageSmoothingEnabled = false; const [ft, sp, sm, mo] = await Promise.all([A.ui.dbd_footprint, A.ui.dbd_spark, A.ui.dbd_smoke_puff, A.ui.moon].map(loadImg));
   x.drawImage(ft, 0, 0, 64, 64); x.drawImage(sp, 64, 0, 64, 64); x.drawImage(sm, 128, 0, 64, 64, 128, 0, 64, 64); x.fillStyle = '#fff'; x.fillRect(192, 0, 64, 64);
   for (const [ox, a0] of [[288, 1], [352, .75]]) { const r = x.createRadialGradient(ox, 32, 0, ox, 32, 31); r.addColorStop(0, `rgba(255,255,255,${a0})`); r.addColorStop(.35, `rgba(255,255,255,${a0 * .45})`); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(ox - 32, 0, 64, 64); }
-  fxTex = tex2D(f, false); moonTex = tex2D(mo);
+  fxSheet = { f, x }; fxTex = tex2D(f, false); moonTex = tex2D(mo);
 }
 
 // ---- world mesh, 16x16 chunks. Two index ranges: solid blocks, then see-through ones
@@ -187,6 +187,7 @@ function meshChunk(cx, cz) {
     if (k === 5 || k === 7) { const l = k === 5 && an && W.corn.length ? W.corn[an - 1] : t.side, e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
     if (t.ladder) { const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => full(X + a, Y, Z + b)) || [0, 1], x = X + .5 + w[0] * .44, z = Z + .5 + w[1] * .44, a = w[1] ? .5 : 0, b = w[0] ? .5 : 0; quad([[x - a, Y, z - b], [x + a, Y, z + b], [x + a, Y + 1, z + b], [x - a, Y + 1, z - b]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.side, .8, 0, [0, 0, 0], true); continue; }
     if (k === 9) { const a = 5 / 16, b = 11 / 16, h = 7 / 16, u0 = 0, u1 = 6 / 16, F = [[[a, b], [b, b]], [[b, b], [b, a]], [[b, a], [a, a]], [[a, a], [a, b]]]; for (const [p, q] of F) quad([[X + p[0], Y, Z + p[1]], [X + q[0], Y, Z + q[1]], [X + q[0], Y + h, Z + q[1]], [X + p[0], Y + h, Z + p[1]]], [[u0, 9 / 16], [u1, 9 / 16], [u1, 2 / 16], [u0, 2 / 16]], t.side, 1, 1, [0, 0, 0], true); quad([[X + a, Y + h, Z + b], [X + b, Y + h, Z + b], [X + b, Y + h, Z + a], [X + a, Y + h, Z + a]], [[0, 15 / 16], [u1, 15 / 16], [u1, 9 / 16], [0, 9 / 16]], t.side, 1, 1, [0, 0, 0], true); continue; }
+    if (k === 10) { for (const [b, l] of [[[.06, 0, 0, .31, .25, 1], 0], [[.69, 0, 0, .94, .25, 1], 0], [[0, .19, .06, 1, .44, .31], 0], [[0, .19, .69, 1, .44, .94], 0], [[.31, 0, .02, .69, .07, .98], 1]]) box(X, Y, Z, b, l ? { ...t, side: t.top, glow: 1 } : { ...t, top: t.side, glow: 0 }, 0, false, false); continue; } // campfire logs; the flames are drawn every frame
     const two = t.bars; for (const b of boxesOf(v, an, X, Y, Z, true)) box(X, Y, Z, b, t, an, two, false);
   }
   const c = { cx, cz, x: cx * CH + 8, z: cz * CH + 8, n1: ia.length, n2: ib.length }; if (!nv) return c;
@@ -228,14 +229,14 @@ class Pose { // plays one clip at a time and cross-fades from whatever was showi
 const M = {}; // models by name
 
 // ---- camera and frame
-const cam = { x: 0, y: 5, z: 0, yaw: 0, pitch: 0, fov: 70, vp: new Float32Array(16), f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0] };
+const cam = { x: 0, y: 5, z: 0, yaw: 0, pitch: 0, fov: 70, sx: 0, sy: 0, vp: new Float32Array(16), f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0] };
 function setCam() { // yaw: direction (sin, cos); pitch: positive looks down
   const cp = Math.cos(cam.pitch), f = [Math.sin(cam.yaw) * cp, -Math.sin(cam.pitch), Math.cos(cam.yaw) * cp], r = [-Math.cos(cam.yaw), 0, Math.sin(cam.yaw)], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; cam.f = f; cam.r = r; cam.u = u;
-  const as = cv.width / cv.height; let th = Math.tan(cam.fov * Math.PI / 360); if (as < 1) th = state === 'menu' ? .62 : Math.min(1.3, .7 / as); cam.th = th; cam.as = as; const n = .08, F = 90, A_ = (F + n) / (n - F), B = 2 * F * n / (n - F), e = [cam.x, cam.y, cam.z], d = (a) => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]); const m = cam.vp, sx = 1 / (th * as), sy = 1 / th;
-  for (let i = 0; i < 3; i++) { m[i * 4] = r[i] * sx; m[i * 4 + 1] = u[i] * sy; m[i * 4 + 2] = -f[i] * A_; m[i * 4 + 3] = f[i]; } m[12] = d(r) * sx; m[13] = d(u) * sy; m[14] = -d(f) * A_ + B; m[15] = d(f);
+  const as = cv.width / cv.height; let th = Math.tan(cam.fov * Math.PI / 360); if (state === 'menu') th = cam.th0; else { cam.sx = cam.sy = 0; if (as < 1) th = Math.min(1.3, .7 / as); } cam.th = th; cam.as = as; const n = .08, F = 90, A_ = (F + n) / (n - F), B = 2 * F * n / (n - F), e = [cam.x, cam.y, cam.z], d = (a) => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]); const m = cam.vp, sx = 1 / (th * as), sy = 1 / th;
+  for (let i = 0; i < 3; i++) { m[i * 4] = r[i] * sx; m[i * 4 + 1] = u[i] * sy; m[i * 4 + 2] = -f[i] * A_; m[i * 4 + 3] = f[i]; } m[12] = d(r) * sx; m[13] = d(u) * sy; m[14] = -d(f) * A_ + B; m[15] = d(f); if (cam.sx || cam.sy) for (let i = 0; i < 4; i++) { m[i * 4] += cam.sx * m[i * 4 + 3]; m[i * 4 + 1] += cam.sy * m[i * 4 + 3]; }
 }
 function project(x, y, z) { const m = cam.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5, .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5, w]; }
-const seen = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); if (d < r + 2) return true; if (d > FOG1 + r) return false; const h = Math.hypot(cam.f[0], cam.f[2]) || 1, w = Math.atan(cam.th * Math.max(1, cam.as)) + .25, a = Math.acos(clamp((dx * cam.f[0] + dz * cam.f[2]) / (d * h), -1, 1)); return a < w + Math.asin(Math.min(1, r / d)) || Math.abs(cam.pitch) > .7; };
+const seen = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); if (d < r + 2) return true; if (d > FOG1 + r) return false; const h = Math.hypot(cam.f[0], cam.f[2]) || 1, w = Math.atan(cam.th * Math.max(1, cam.as) * (1 + Math.abs(cam.sx))) + .25, a = Math.acos(clamp((dx * cam.f[0] + dz * cam.f[2]) / (d * h), -1, 1)); return a < w + Math.asin(Math.min(1, r / d)) || Math.abs(cam.pitch) > .7; };
 const lights = []; // {x,y,z,r,c:[r,g,b]}
 const use = (n) => { const p = prog[n]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.vp, false, cam.vp); if (p.u.eye) gl.uniform3f(p.u.eye, cam.x, cam.y, cam.z); if (p.u.fogc) gl.uniform3fv(p.u.fogc, FOG); return p.u; };
 function drawWorld() {
@@ -244,7 +245,7 @@ function drawWorld() {
   const vis = chunks.filter((c) => c.vao && seen(c.x, c.z, 11.5)).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)); gl.uniform1f(u.cut, 0); for (const c of vis) if (c.n1) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n1, c.it, 0); }
   gl.uniform1f(u.cut, .4); gl.disable(gl.CULL_FACE); for (const c of vis) if (c.n2) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n2, c.it, c.n1 * c.ib); }
 }
-function drawSky() { gl.disable(gl.CULL_FACE); gl.depthMask(false); const p = prog.sky; gl.useProgram(p.p); const k = cam.th * cam.as; gl.uniform3fv(p.u.f, cam.f); gl.uniform3fv(p.u.r, cam.r.map((v) => v * k)); gl.uniform3fv(p.u.u, cam.u.map((v) => v * cam.th)); gl.uniform3fv(p.u.fogc, FOG); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moonTex); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
+function drawSky() { gl.disable(gl.CULL_FACE); gl.depthMask(false); const p = prog.sky; gl.useProgram(p.p); const k = cam.th * cam.as; gl.uniform3fv(p.u.f, cam.f.map((v, i) => v - cam.r[i] * k * cam.sx - cam.u[i] * cam.th * cam.sy)); gl.uniform3fv(p.u.r, cam.r.map((v) => v * k)); gl.uniform3fv(p.u.u, cam.u.map((v) => v * cam.th)); gl.uniform3fv(p.u.fogc, FOG); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moonTex); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
 const lit = (x, y, z) => { const q = lightAt(x, y, z), b = q[0] / 15, s = q[1] / 15, lb = b / (4 - 3 * b), sb = s / (4 - 3 * s) * SKYL, o = [lb * 1.12 + sb * .86 + .05, lb * .963 + sb * .92 + .05, lb * .739 + sb * 1.06 + .05]; for (const l of lights) { const k = Math.max(0, 1 - Math.hypot(x - l.x, y - l.y, z - l.z) / l.r); for (let i = 0; i < 3; i++) o[i] += l.c[i] * k * k; } return o.map((v) => Math.min(1.25, v)); };
 function drawModel(m, tex, o, x, y, z, a, opt = {}) { // call between beginModels/end
   const u = prog.model.u; gl.uniform4fv(u.m, [x, y, z, MS * (opt.s || 1), Math.cos(a), Math.sin(a), 0, 0]); gl.uniform4fv(u.B, o); gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(m.vao);
@@ -254,7 +255,7 @@ function drawModel(m, tex, o, x, y, z, a, opt = {}) { // call between beginModel
 const beginModels = () => { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.CULL_FACE); };
 
 // ---- effects: footprints, blood, embers, smoke, ropes, shadows
-const FX = []; let qb, qv, qd = new Float32Array(0); const SHEET = { foot: 0, spark: 1, smoke: 2, white: 3, glow: 4, shadow: 5 }; const quads = [];
+const FX = []; let qb, qv, qd = new Float32Array(0); const SHEET = { foot: 0, spark: 1, smoke: 2, white: 3, glow: 4, shadow: 5, f0: 6, f1: 7, f2: 8, f3: 9, f4: 10, f5: 11, f6: 12, f7: 13 }; const quads = [];
 const fx = (o) => { if (FX.length < 900) FX.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, vz: 0, g: 0, s: .1, s1: null, c: [1, 1, 1], a: 1, k: 'spark' }, o)); };
 const burst = (n, x, y, z, o) => { for (let i = 0; i < n; i++) { const a = rnd(Math.PI * 2), v = rnd(o.v0 || .5, o.v1 || 2.5); fx(Object.assign({}, o, { x: x + rnd(-.15, .15), y: y + rnd(-.15, .15), z: z + rnd(-.15, .15), vx: Math.cos(a) * v, vy: rnd(o.u0 || 0, o.u1 || 2), vz: Math.sin(a) * v, life: rnd(.6, 1) * (o.life || 1), s: rnd(.6, 1.2) * (o.s || .08) })); } };
 const FXP = { blood: { k: 'white', c: [.42, .02, .02], g: 9, life: 1.1, s: .05, v1: 2.2, u1: 2.6 }, ember: { k: 'spark', c: [1.1, .55, .16], g: 3, life: .9, s: .07, v1: 3, u1: 3 }, debris: { k: 'white', c: [.36, .25, .15], g: 11, life: 1.2, s: .07, v1: 3.2, u0: 1, u1: 4 }, shade: { k: 'smoke', c: [.26, .12, .34], g: -.4, life: 1.3, s: .3, s1: 1, a: .75, v1: 1.1, u0: .2, u1: 1.6 }, snow: { k: 'white', c: [.75, .85, 1], g: 5, life: 1, s: .045, v1: 2.6, u0: .6, u1: 3 }, smoke: { k: 'smoke', c: [.34, .33, .33], g: -.3, life: 1.8, s: .32, s1: .9, a: .5, v1: .6, u0: .3, u1: 1.1 } };
@@ -267,7 +268,7 @@ function drawFX() {
   for (const p of FX) { const u = p.t / p.life, a = p.a * (u > .6 ? (1 - u) / .4 : 1); if (Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < (p.flat ? 0 : 1)) continue; if (p.flat) decal(p.x, p.y, p.z, p.s, p.s * 1.25, p.yaw, p.k, p.c, Math.min(.99, a)); else bill(p.x, p.y, p.z, p.s1 ? lerp(p.s, p.s1, u) : p.s * (1 - u * .5), p.k, p.c, Math.min(.99, a)); }
   const n = quads.length / 4; if (!n) return; if (!qb) { qv = gl.createVertexArray(); qb = gl.createBuffer(); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 36, o); }); }
   if (qd.length < n * 54) qd = new Float32Array(n * 54 * 2); let w = 0; const UV = [0, 1, 1, 1, 1, 0, 0, 0];
-  for (let i = 0; i < n; i++) { const P = quads[i * 4], s = SHEET[quads[i * 4 + 1]], c = quads[i * 4 + 2], a = quads[i * 4 + 3]; for (const j of [0, 1, 2, 0, 2, 3]) { qd[w++] = P[j * 3]; qd[w++] = P[j * 3 + 1]; qd[w++] = P[j * 3 + 2]; qd[w++] = (s + .02 + UV[j * 2] * .96) / 6; qd[w++] = UV[j * 2 + 1]; qd[w++] = c[0]; qd[w++] = c[1]; qd[w++] = c[2]; qd[w++] = a; } } quads.length = 0;
+  for (let i = 0; i < n; i++) { const P = quads[i * 4], s = SHEET[quads[i * 4 + 1]], c = quads[i * 4 + 2], a = quads[i * 4 + 3]; for (const j of [0, 1, 2, 0, 2, 3]) { qd[w++] = P[j * 3]; qd[w++] = P[j * 3 + 1]; qd[w++] = P[j * 3 + 2]; qd[w++] = (s + .02 + UV[j * 2] * .96) / 14; qd[w++] = UV[j * 2 + 1]; qd[w++] = c[0]; qd[w++] = c[1]; qd[w++] = c[2]; qd[w++] = a; } } quads.length = 0;
   use('quad'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fxTex); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, qd.subarray(0, w), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w / 9); gl.disable(gl.BLEND); gl.depthMask(true);
 }
 
