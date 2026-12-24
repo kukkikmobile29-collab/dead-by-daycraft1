@@ -2,6 +2,23 @@
 'use strict';
 const A = window.ASSETS, VQ = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
 const bytes = (s) => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
+// ---- unpacking: files are delta coded, split into byte planes and gzipped (see pack.py)
+function inflate(s) { // for browsers without DecompressionStream
+  let p = 10, bit = 0, nb = 0; const n = s[s.length - 4] | s[s.length - 3] << 8 | s[s.length - 2] << 16 | s[s.length - 1] << 24, o = new Uint8Array(n); let w = 0;
+  const get = (k) => { while (nb < k) { bit |= s[p++] << nb; nb += 8; } const v = bit & ((1 << k) - 1); bit >>>= k; nb -= k; return v; };
+  const tree = (L) => { const c = new Uint16Array(16), of = new Uint16Array(16), y = new Uint16Array(L.length); for (const l of L) c[l]++; c[0] = 0; for (let i = 1; i < 16; i++) of[i] = of[i - 1] + c[i - 1]; L.forEach((l, i) => { if (l) y[of[l]++] = i; }); return { c, y }; };
+  const sym = (t) => { let c = 0, f = 0, x = 0; for (let l = 1; l < 16; l++) { c |= get(1); const k = t.c[l]; if (c - k < f) return t.y[x + c - f]; x += k; f = f + k << 1; c <<= 1; } return 0; };
+  const LB_ = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  for (let last = 0; !last;) { last = get(1); const ty = get(2); if (!ty) { bit = nb = 0; const l = s[p] | s[p + 1] << 8; p += 4; o.set(s.subarray(p, p + l), w); p += l; w += l; continue; } let a, b;
+    if (ty === 1) { a = tree([...Array(288)].map((_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); b = tree(Array(30).fill(5)); } else { const hl = get(5) + 257, hd = get(5) + 1, hc = get(4) + 4, cl = Array(19).fill(0); for (let i = 0; i < hc; i++) cl[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = get(3); const ct = tree(cl), L = []; while (L.length < hl + hd) { const v = sym(ct); if (v < 16) L.push(v); else { const q = v === 16 ? L[L.length - 1] : 0; let r = v === 16 ? 3 + get(2) : v === 17 ? 3 + get(3) : 11 + get(7); while (r--) L.push(q); } } a = tree(L.slice(0, hl)); b = tree(L.slice(hl)); }
+    for (;;) { const v = sym(a); if (v < 256) o[w++] = v; else if (v === 256) break; else { let l = LB_[v - 257] + get(LE[v - 257]); const q = sym(b), dd = DB[q] + get(q < 4 ? 0 : (q >> 1) - 1); while (l--) { o[w] = o[w - dd]; w++; } } } }
+  return o;
+}
+const unzip = async (s) => { const b = bytes(s); if (typeof DecompressionStream !== 'undefined') try { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); } catch (e) {} return inflate(b); };
+async function unpackModel(d) { // back to what Model wants: v, i and one Int16Array per clip
+  if (d.V) return d; const b = await unzip(d.z); let p = 0; const plane = (n, c, k) => { const N = n * c, o = new Int16Array(N); for (let j = 0; j < c; j++) { let v = 0; for (let i = 0; i < n; i++) { const q = j * n + i, u = b[p + q] | b[p + N + q] << 8; v = v + ((u >>> 1) ^ -(u & 1)) << 16 >> 16; o[i * c + j] = v * k; } } p += N * 2; return o; };
+  d.V = plane(d.nv, 8, 1); d.I = plane(d.ni, 3, 1); d.C = {}; for (const k in d.an) d.C[k] = plane(d.an[k][0], d.bones.length * 12, 2); d.z = null; return d;
+}
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const wrap = (a) => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -9,10 +26,10 @@ const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onlo
 // ------------------------------------------------------------------ world
 // One map is in memory at a time; loadMap in main.js fills these.
 const NX = 176, NZ = 180; let NY = 1, N3 = NX * NZ, W = null, D = null; // W: tiles, block types, fog. D: where the generators, pallets and so on stand
-const unrle = (s) => { const b = bytes(s), o = new Uint8Array(N3); let p = 0, i = 0; while (i < b.length) { const v = b[i++]; let n = b[i++]; if (n & 128) n = (n & 127) | (b[i++] << 7); o.fill(v, p, p + n); p += n; } return o; };
+const unrle = (b) => { const o = new Uint8Array(N3); let p = 0, i = 0; while (i < b.length) { const v = b[i++]; let n = b[i++]; if (n & 128) n = (n & 127) | (b[i++] << 7); o.fill(v, p, p + n); p += n; } return o; };
 let V, AX, LB, LS, T = [], KIND = new Uint8Array(1);
-function decodeMap(m) {
-  NY = m.ny; N3 = NX * NY * NZ; V = unrle(m.V); AX = unrle(m.A); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; });
+async function decodeMap(m) {
+  const [zv, za] = await Promise.all([unzip(m.zv), unzip(m.za)]); NY = m.ny; N3 = NX * NY * NZ; V = unrle(zv); AX = unrle(za); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; });
   T = m.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor') })); KIND = new Uint8Array(T.map((t) => t.k)); W = { tiles: m.tiles, corn: m.corn };
 }
 const vi = (x, y, z) => (y * NZ + z) * NX + x;
@@ -178,13 +195,17 @@ function meshChunk(cx, cz) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.bindVertexArray(null); return c;
 }
 const dropChunk = (c) => { if (c && c.vao) { gl.deleteVertexArray(c.vao); c.bufs.forEach((b) => gl.deleteBuffer(b)); } };
-function setBlocks(list, type) { const S = new Set(); for (const [x, y, z] of list) { const i = vi(x, y, z); V[i] = type; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) boxCache.delete(vi(x + a, y + b, z + c)); S.add((x / CH | 0) + ',' + (z / CH | 0)); } for (const k of S) { const [a, b] = k.split(',').map(Number), i = chunks.findIndex((c) => c.cx === a && c.cz === b); dropChunk(chunks[i]); chunks[i] = meshChunk(a, b); } }
+// Chunks near the camera are built first; the rest follow a few milliseconds per frame, so nobody waits for blocks they cannot see.
+let todo = 0;
+function layChunks() { chunks.forEach(dropChunk); chunks.length = 0; for (let z = 0; z * CH < NZ; z++) for (let x = 0; x * CH < NX; x++) chunks.push({ cx: x, cz: z, x: x * CH + 8, z: z * CH + 8, todo: true }); todo = chunks.length; }
+function meshNear(x, z, r, ms = 1e9) { if (!todo) return; const t = performance.now(), L = []; chunks.forEach((c, i) => { if (c.todo) { const d = Math.hypot(c.x - x, c.z - z); if (d < r) L.push([d, i]); } }); L.sort((a, b) => a[0] - b[0]); for (const [, i] of L) { chunks[i] = meshChunk(chunks[i].cx, chunks[i].cz); todo--; if (performance.now() - t > ms) break; } }
+function setBlocks(list, type) { const S = new Set(); for (const [x, y, z] of list) { const i = vi(x, y, z); V[i] = type; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) boxCache.delete(vi(x + a, y + b, z + c)); S.add((x / CH | 0) + ',' + (z / CH | 0)); } for (const k of S) { const [a, b] = k.split(',').map(Number), i = chunks.findIndex((c) => c.cx === a && c.cz === b); if (chunks[i] && !chunks[i].todo) { dropChunk(chunks[i]); chunks[i] = meshChunk(a, b); } } }
 
 // ---- skinned models
 class Model {
   constructor(d) {
-    this.d = d; this.nb = d.bones.length; const v = bytes(d.v), i = bytes(d.i); this.n = i.length / 2; this.bones = d.bones; this.an = {};
-    for (const k in d.an) { const [n, f, loop, dur, b] = d.an[k], q = bytes(b); this.an[k] = { n, f, loop, dur, m: new Int16Array(q.buffer) }; }
+    this.nb = d.bones.length; const v = d.V, i = d.I; this.n = i.length; this.bones = d.bones; this.an = {};
+    for (const k in d.an) { const [n, f, loop, dur] = d.an[k]; this.an[k] = { n, f, loop, dur, m: d.C[k] }; }
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.BYTE, true, 16, 12); gl.bindVertexArray(null);
   }
@@ -252,7 +273,8 @@ function drawFX() {
 
 // ------------------------------------------------------------------ sound: Minecraft sounds, same ids, volumes and pitches as the pack
 const SND = { ctx: null, buf: [], vol: .8, ear: { x: 0, y: 0, z: 0, yaw: 0 } };
-function initSound() { if (SND.ctx) { SND.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { SND.ctx = new C(); SND.out = SND.ctx.createDynamicsCompressor(); SND.g = SND.ctx.createGain(); SND.g.gain.value = SND.vol; SND.g.connect(SND.out); SND.out.connect(SND.ctx.destination); SND.ctx.resume(); A.wav.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i] = b; }, () => {}); } catch (e) {} }); } catch (e) { SND.ctx = null; } }
+function decodeSounds() { const L = window.ASSETS_WAV; if (!SND.ctx || !L || SND.done) return; SND.done = true; L.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i] = b; }, () => {}); } catch (e) {} }); }
+function initSound() { if (SND.ctx) { SND.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { SND.ctx = new C(); SND.out = SND.ctx.createDynamicsCompressor(); SND.g = SND.ctx.createGain(); SND.g.gain.value = SND.vol; SND.g.connect(SND.out); SND.out.connect(SND.ctx.destination); SND.ctx.resume(); decodeSounds(); } catch (e) { SND.ctx = null; } }
 function sfx(id, p, vol = 1, pitch = 1, range = 16) {
   const L = A.snd[id]; if (!SND.ctx || !L || !L.length || SND.ctx.state !== 'running') return; const [i, v, q] = L[Math.random() * L.length | 0], b = SND.buf[i]; if (!b) return; let g = vol * v, pan = 0;
   if (p) { const e = SND.ear, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz), k = 1 - d / range; if (k <= 0) return; g *= k; pan = clamp((dx * -Math.cos(e.yaw) + dz * Math.sin(e.yaw)) / Math.max(d, 2), -1, 1) * .7; }

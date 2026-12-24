@@ -5,7 +5,10 @@
 <title>Dead by Daycraft</title>
 <meta name="claude:search" content="A playable 3D browser game in Thai set on a blocky Minecraft-style farm at night. One killer, The Outlaw, hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends using a room code, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap">
+<script>/* ask for the first map and killer right away, next to the rest of the game */
+(() => { const V = '?v=7', get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, one = (k, d, L) => { let v = get(k, d); if (v === 'random') { const R = L.filter((x) => x !== get('last' + k, '')); v = R[Math.random() * R.length | 0]; window.NEXT[k] = v; } return L.includes(v) ? v : d; }; window.PRE = {}; window.NEXT = {};
+for (const f of [`map_${one('map', 'farm', ['farm', 'ironworks', 'autohaven', 'chapel'])}.js`, `killer_${one('kid', 'outlaw', ['outlaw', 'hollow', 'suit_axe', 'yule_man'])}.js`]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--bg:#120b07;--ink:#f6e9d8;--dim:#c3ab91;--lamp:#f5a33b;--blood:#c22a20;--corn:#c8b45a;--panel:rgba(18,11,7,.84);--line:rgba(246,233,216,.2);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -112,10 +115,10 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
     <div class="seg"><button id="sk_">เป็น Killer</button><button id="ss_">เป็นเซอร์</button></div><div class="row pks"><button class="alt" id="pm2"></button><button class="alt" id="pk2"></button></div><div class="seg" id="lv2" role="group" aria-label="ความยากของบอท"><button data-l="easy">บอทง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div><p id="lg" class="hide">รอเจ้าของห้องกดเริ่ม</p>
     <div class="row"><button class="go" id="st">เริ่มเลย</button><button class="alt" id="lq">ออกจากห้อง</button></div></div></div></div>
 <div id="shPick" class="sheet hide"><div><h2 id="pt2"></h2><div id="pg"></div><div class="row"><button class="alt" id="px">กลับ</button></div></div></div>
-<script src="assets.js?v=6"></script>
-<script src="engine.js?v=6"></script>
-<script src="game.js?v=6"></script>
-<script src="net.js?v=6"></script>
-<script src="main.js?v=6"></script>
+<script src="assets.js?v=7"></script>
+<script src="engine.js?v=7"></script>
+<script src="game.js?v=7"></script>
+<script src="net.js?v=7"></script>
+<script src="main.js?v=7"></script>
 </body>
 </html>
