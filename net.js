@@ -2,7 +2,7 @@
 // Open rooms sit on numbered places that every player's device can look at, so nobody has to type a code. Rooms for friends only have a secret id that is in the invite link.
 // Connections are WebRTC data channels, set up through the free PeerJS service.
 'use strict';
-const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', ROOM = 'dbdcraft-v7-', SLOTS = 8, SITE = 'https://kukkikmobile29-collab.github.io/dead-by-daycraft1/';
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', ROOM = 'dbdcraft-v8-', SLOTS = 8, SITE = 'https://kukkikmobile29-collab.github.io/dead-by-daycraft1/';
 const cleanName = (s) => String(s ?? '').replace(/[<>&"'`\\§]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 const cleanKs = (o) => { const r = {}; if (o && typeof o === 'object') for (const k in KIT) r[k] = OUTFIT.ok(o[k]); return r; };
 const NET = {
