@@ -20,7 +20,8 @@ const D = {
 const NAMES = ['Aki', 'Ben', 'Cat', 'Dew'];
 const LEVEL = { easy: { react: 1, aim: .22, kSpeed: .9, drop: .8, see: 16, skill: .85, gun: 2.2 }, normal: { react: .55, aim: .13, kSpeed: .94, drop: .75, see: 20, skill: .9, gun: 1.5 }, hard: { react: .2, aim: .05, kSpeed: 1, drop: .6, see: 28, skill: .95, gun: .8 } };
 let G = null; // current match
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dirTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+const dist = (a, b) => { const h = a.y !== undefined && b.y !== undefined ? Math.abs(a.y - b.y) : 0; return Math.hypot(a.x - b.x, a.z - b.z, h > 1.7 ? h * 1.5 : 0); }, // people on another floor are out of reach
+  dirTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const turn = (a, to, k) => a + wrap(to - a) * Math.min(1, k);
 
 // ------------------------------------------------------------------ props
@@ -36,35 +37,35 @@ function buildProps() {
   props = P; obstacles.length = 0; for (const L of [P.gens, P.pallets, P.hooks, P.lockers, P.gates]) for (const o of L) obstacles.push(o.ob);
 }
 
-// ------------------------------------------------------------------ navigation on a 1-block grid
-const NAV = { h: null, m: null, link: new Map(), pal: new Map() };
-const ci = (x, z) => Math.floor(z) * NX + Math.floor(x);
+// ------------------------------------------------------------------ navigation on a 1-block grid, ground and one floor above it
+const LN = NX * NZ, NAV = { h: null, nb: null, link: new Map(), pal: new Map() };
+const ci = (x, z, y = GY) => { const c = Math.floor(z) * NX + Math.floor(x), a = NAV.h[c], b = NAV.h[c + LN]; return b >= 0 && (a < 0 || Math.abs(b - y) < Math.abs(a - y)) ? c + LN : c; }, cx_ = (i) => (i % LN) % NX, cz_ = (i) => (i % LN) / NX | 0;
 const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function buildNav() {
-  const H = NAV.h = new Float32Array(NX * NZ).fill(-1), Mk = NAV.m = new Uint8Array(NX * NZ); const obs = obstacles.filter((o) => o.on), hit = (x, z) => obs.some((o) => hitObs(o, x, z, GY)) || x < 9 || z < 7 || x > NX - 9 || z > NZ - 6;
-  const s = [Math.floor(mapX(D.sSpawn[0][0])), Math.floor(mapZ(D.sSpawn[0][1]))], q = [s[1] * NX + s[0]]; H[q[0]] = GY;
-  const probe = (x, z, y) => { const g = groundAt(x, z, y); return g < y - 1.3 || hit(x, z) || bodyBlocked(x, z, g) ? null : g; };
-  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % NX, z = i / NX | 0, y = H[i]; for (let d = 0; d < 4; d++) { const X = x + DIR[d][0], Z = z + DIR[d][1], j = Z * NX + X; const mid = probe(x + .5 + DIR[d][0] * .5, z + .5 + DIR[d][1] * .5, y); if (mid === null) continue; const g = probe(X + .5, Z + .5, mid); if (g === null) continue; if (H[j] < 0) { H[j] = g; q.push(j); } else if (Math.abs(H[j] - g) > .3) continue; Mk[i] |= 1 << d; } }
-  for (const i of q) for (let d = 4; d < 8; d++) { const a = DIR[d][0] > 0 ? 0 : 1, b = DIR[d][1] > 0 ? 2 : 3, m = Mk[i]; if ((m >> a & 1) && (m >> b & 1) && (Mk[i + DIR[a][0]] >> b & 1) && (Mk[i + DIR[b][1] * NX] >> a & 1)) Mk[i] |= 1 << d; }
+  const H = NAV.h = new Float32Array(LN * 2).fill(-1), B = NAV.nb = new Int32Array(LN * 16).fill(-1), obs = obstacles.filter((o) => o.on), hit = (x, z, g) => obs.some((o) => hitObs(o, x, z, g)) || x < 9 || z < 7 || x > NX - 9 || z > NZ - 6;
+  const s = Math.floor(mapZ(D.sSpawn[0][1])) * NX + Math.floor(mapX(D.sSpawn[0][0])), q = [s]; H[s] = GY;
+  const probe = (x, z, y) => { const g = groundAt(x, z, y); return g < y - 5.2 || g < 1 || hit(x, z, g) || bodyBlocked(x, z, g) || (g < y - 1 && bodyBlocked(x, z, y)) ? null : g; };
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = cx_(i), z = cz_(i), y = H[i]; for (let d = 0; d < 4; d++) { const X = x + DIR[d][0], Z = z + DIR[d][1], c = Z * NX + X, mid = probe(x + .5 + DIR[d][0] * .5, z + .5 + DIR[d][1] * .5, y); if (mid === null) continue; const g = probe(X + .5, Z + .5, Math.max(mid, y - 1)); if (g === null) continue; let j = -1; for (const e of [c, c + LN]) { if (H[e] < 0) { H[e] = g; q.push(e); j = e; break; } if (Math.abs(H[e] - g) <= .3) { j = e; break; } } if (j >= 0) B[i * 8 + d] = j; } }
+  for (const i of q) for (let d = 4; d < 8; d++) { const a = DIR[d][0] > 0 ? 0 : 1, b = DIR[d][1] > 0 ? 2 : 3, m = B[i * 8 + a], n = B[i * 8 + b]; if (m < 0 || n < 0 || Math.abs(H[m] - H[i]) > .3 || Math.abs(H[n] - H[i]) > .3) continue; const t = B[m * 8 + b]; if (t >= 0 && t === B[n * 8 + a]) B[i * 8 + d] = t; }
   NAV.link.clear(); NAV.pal.clear();
   for (const w of props.windows) { const n = w.ax === 'x' ? [1, 0] : [0, 1], a = ci(w.x + n[0], w.z + n[1]), b = ci(w.x - n[0], w.z - n[1]); if (H[a] < 0 || H[b] < 0) { w.off = true; continue; } NAV.link.set(a, { to: b, o: w }); NAV.link.set(b, { to: a, o: w }); }
   for (const p of props.pallets) for (const s of [-.5, .5]) for (const e of [-.5, .5]) NAV.pal.set(ci(p.x + (p.ax === 'x' ? s * .9 : e), p.z + (p.ax === 'x' ? e : s * .9)), p);
 }
-const nearCell = (x, z) => { let i = ci(x, z); if (NAV.h[i] >= 0) return i; let b = -1, bd = 1e9; for (let r = 1; r < 6 && b < 0; r++) for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { const j = ci(x + a, z + c); if (NAV.h[j] < 0) continue; const d = Math.hypot((j % NX) + .5 - x, (j / NX | 0) + .5 - z); if (d < bd) { bd = d; b = j; } } return b; };
-const aG = new Float32Array(NX * NZ), aS = new Uint32Array(NX * NZ), aP = new Int32Array(NX * NZ); let stamp = 0;
+const nearCell = (x, z, y = GY) => { const i = ci(x, z, y); if (NAV.h[i] >= 0 && Math.abs(NAV.h[i] - y) < 1.5) return i; let b = NAV.h[i] >= 0 ? i : -1, bd = b < 0 ? 1e9 : Math.abs(NAV.h[i] - y) * 1.5; for (let r = 1; r < 6 && bd > r - 1; r++) for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { const j = ci(x + a, z + c, y); if (NAV.h[j] < 0) continue; const d = Math.hypot(cx_(j) + .5 - x, cz_(j) + .5 - z) + Math.abs(NAV.h[j] - y) * 1.5; if (d < bd) { bd = d; b = j; } } return b; };
+const aG = new Float32Array(LN * 2), aS = new Uint32Array(LN * 2), aP = new Int32Array(LN * 2); let stamp = 0;
 function findPath(a, b, killer, avoid) {
-  const s = nearCell(a.x, a.z), e = nearCell(b.x, b.z); if (s < 0 || e < 0) return null; const ex = e % NX, ez = e / NX | 0, hq = [], hf = []; stamp++;
+  const s = nearCell(a.x, a.z, a.y), e = nearCell(b.x, b.z, b.y); if (s < 0 || e < 0) return null; const ex = cx_(e), ez = cz_(e), eh = NAV.h[e], hq = [], hf = []; stamp++;
   const push = (i, f) => { let k = hq.length; hq.push(i); hf.push(f); while (k) { const p = k - 1 >> 1; if (hf[p] <= f) break; hq[k] = hq[p]; hf[k] = hf[p]; k = p; } hq[k] = i; hf[k] = f; };
   const pop = () => { const r = hq[0], i = hq.pop(), f = hf.pop(), n = hq.length; if (n) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= n) break; if (c + 1 < n && hf[c + 1] < hf[c]) c++; if (hf[c] >= f) break; hq[k] = hq[c]; hf[k] = hf[c]; k = c; } hq[k] = i; hf[k] = f; } return r; };
-  const h = (i) => Math.hypot(i % NX - ex, (i / NX | 0) - ez); aS[s] = stamp; aG[s] = 0; aP[s] = -1; push(s, h(s)); let n = 0, best = s, bh = h(s);
-  while (hq.length && n++ < 14000) {
-    const i = pop(); if (i === e) { best = e; break; } const g = aG[i], m = NAV.m[i], x = i % NX, z = i / NX | 0;
-    const go = (j, c) => { const v = V[vi(j % NX, 2, j / NX | 0)]; if (v && KIND[v] === 5 && AX[vi(j % NX, 2, j / NX | 0)]) c *= 1.12; const p = NAV.pal.get(j); if (p && p.st === 1) c += killer ? 7 : 2.4; if (avoid) { const d = Math.hypot(j % NX + .5 - avoid.x, (j / NX | 0) + .5 - avoid.z); if (d < 9) c += (9 - d) * 1.6; } const f = g + c; if (aS[j] === stamp && aG[j] <= f) return; aS[j] = stamp; aG[j] = f; aP[j] = i; const q = h(j); if (q < bh) { bh = q; best = j; } push(j, f + q); };
-    for (let d = 0; d < 8; d++) if (m >> d & 1) go(i + DIR[d][1] * NX + DIR[d][0], d < 4 ? 1 : 1.414); const l = NAV.link.get(i); if (l) go(l.to, killer ? 8 : 3.6);
+  const h = (i) => Math.hypot(cx_(i) - ex, cz_(i) - ez, NAV.h[i] - eh); aS[s] = stamp; aG[s] = 0; aP[s] = -1; push(s, h(s)); let n = 0, best = s, bh = h(s);
+  while (hq.length && n++ < 16000) {
+    const i = pop(); if (i === e) { best = e; break; } const g = aG[i];
+    const go = (j, c) => { const x = cx_(j), z = cz_(j); if (j < LN) { const v = V[vi(x, 2, z)]; if (v && KIND[v] === 5 && AX[vi(x, 2, z)]) c *= 1.12; } const p = NAV.pal.get(j); if (p && p.st === 1) c += killer ? 7 : 2.4; if (avoid) { const d = Math.hypot(x + .5 - avoid.x, z + .5 - avoid.z); if (d < 9) c += (9 - d) * 1.6; } const f = g + c; if (aS[j] === stamp && aG[j] <= f) return; aS[j] = stamp; aG[j] = f; aP[j] = i; const q = h(j); if (q < bh) { bh = q; best = j; } push(j, f + q); };
+    for (let d = 0; d < 8; d++) { const j = NAV.nb[i * 8 + d]; if (j >= 0) go(j, d < 4 ? 1 : 1.414); } const l = NAV.link.get(i); if (l) go(l.to, killer ? 8 : 3.6);
   }
-  const o = []; for (let i = best; i >= 0; i = aP[i]) o.push([i % NX + .5, (i / NX | 0) + .5]); o.reverse(); if (best === e && NAV.h[ci(b.x, b.z)] >= 0) o[o.length - 1] = [b.x, b.z]; o.len = aG[best]; o.ok = best === e; return o;
+  const o = []; for (let i = best; i >= 0; i = aP[i]) o.push([cx_(i) + .5, cz_(i) + .5, NAV.h[i]]); o.reverse(); if (best === e && NAV.h[ci(b.x, b.z, b.y)] >= 0) o[o.length - 1] = [b.x, b.z, NAV.h[e]]; o.len = aG[best]; o.ok = best === e; return o;
 }
-function straight(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3), sx = -(z1 - z0) / d * .32, sz = (x1 - x0) / d * .32; for (const s of [-1, 1]) { let p = ci(x0, z0), h = NAV.h[p]; for (let i = 0; i <= n; i++) { const t = i / n, c = ci(lerp(x0, x1, t) + sx * s, lerp(z0, z1, t) + sz * s), H = NAV.h[c]; if (H < 0 || (h >= 0 && Math.abs(H - h) > .62) || (NAV.pal.get(c) || {}).st === 1) return false; h = H; } } return true; }
+function straight(x0, z0, x1, z1, y = GY, y1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3), sx = -(z1 - z0) / d * .32, sz = (x1 - x0) / d * .32; for (const s of [-1, 1]) { let h = y; for (let i = 0; i <= n; i++) { const t = i / n, c = ci(lerp(x0, x1, t) + sx * s, lerp(z0, z1, t) + sz * s, h), H = NAV.h[c]; if (H < 0 || Math.abs(H - h) > .62 || (NAV.pal.get(c) || {}).st === 1) return false; h = H; } if (y1 !== undefined && Math.abs(h - y1) > .62) return false; } return true; }
 
 // ------------------------------------------------------------------ actors
 const texOf = {};
@@ -215,9 +216,9 @@ function genDone(p) { if (p.done) return; p.done = true; p.prog = 100; p.reg = f
 
 // ------------------------------------------------------------------ bot steering
 function follow(a, to, dt, killer, avoid) { // returns a wanted direction or null
-  a.pt -= dt; const moved = a.goal ? Math.hypot(a.goal.x - to.x, a.goal.z - to.z) : 99; if (!a.path || a.pt <= 0 || moved > 3) { a.path = findPath(a, to, killer, avoid); a.pi = 0; a.pt = rnd(.7, 1.1) + (dist(a, to) > 25 ? 1 : 0); a.goal = { x: to.x, z: to.z }; }
+  a.pt -= dt; const moved = a.goal ? Math.hypot(a.goal.x - to.x, a.goal.z - to.z) : 99; if (!a.path || a.pt <= 0 || moved > 3) { a.path = findPath(a, to, killer, avoid); a.pi = 0; a.pt = rnd(.7, 1.1) + (dist(a, to) > 25 ? 1 : 0); a.goal = { x: to.x, y: to.y, z: to.z }; }
   const P = a.path; if (!P || !P.length) return null; while (a.pi < P.length - 1 && Math.hypot(P[a.pi][0] - a.x, P[a.pi][1] - a.z) < .55) a.pi++;
-  let j = a.pi; for (let n = 1; n < 9 && a.pi + n < P.length; n++) { const q = P[a.pi + n]; if (Math.hypot(q[0] - P[a.pi + n - 1][0], q[1] - P[a.pi + n - 1][1]) > 1.6) break; if (straight(a.x, a.z, q[0], q[1])) j = a.pi + n; } if (j > a.pi) a.pi = j;
+  let j = a.pi; for (let n = 1; n < 9 && a.pi + n < P.length; n++) { const q = P[a.pi + n]; if (Math.hypot(q[0] - P[a.pi + n - 1][0], q[1] - P[a.pi + n - 1][1]) > 1.6) break; if (straight(a.x, a.z, q[0], q[1], a.y, q[2])) j = a.pi + n; } if (j > a.pi) a.pi = j;
   const q = P[a.pi], n = P[Math.min(a.pi + 1, P.length - 1)]; // obstacle ahead: vault or break
   for (const w of [...props.windows, ...props.pallets]) { if (w.off || (!w.win && w.st !== 1)) continue; const ax = w.ax, bx = ax === 'z' ? 'x' : 'z', A0 = a[ax] - w[ax]; if (Math.abs(A0) > 1.6 || Math.abs(a[bx] - w[bx]) > (w.win ? .7 : 1.4)) continue; const beyond = (r) => r && (r[ax === 'x' ? 0 : 1] - w[ax]) * A0 < 0 && Math.abs(r[ax === 'x' ? 1 : 0] - w[bx]) < 1.6; if (beyond(q) || (Math.hypot(q[0] - a.x, q[1] - a.z) < .8 && beyond(n))) { a.path = null; if (killer) actK(a, w.win ? { id: 'vault', p: w } : { id: 'break', p: w }); else actS(a, { id: 'vault', p: w }); return null; } }
   const d = Math.hypot(q[0] - a.x, q[1] - a.z); if (d < .12) return null; return Math.atan2(q[0] - a.x, q[1] - a.z);
@@ -260,12 +261,12 @@ function pickJob(s) {
 function botKiller(k, dt) {
   let want = null; if (busy(k)) return { want }; k.think -= dt; const L = G.L;
   if (k.carry) { const h = props.hooks.filter((h) => !h.who).map((h) => [dist(k, h), h]).sort((a, b) => a[0] - b[0])[0]; if (!h) return { want }; if (h[0] < 2.2) { actK(k, { id: 'hook', p: h[1] }); return { want }; } return { want: follow(k, { x: h[1].x + Math.sin(h[1].a) * 1.2, z: h[1].z + Math.cos(h[1].a) * 1.2 }, dt, true) }; }
-  if (k.think <= 0) { k.think = .2; let b = null, bv = 1e9; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const d = dist(k, s); if (d > L.see) continue; const v = Math.cos(wrap(dirTo(k, s) - k.a)) > .35 || k.tgt === s || d < 5; if (!v || (d > 3 && !canSee(k, s))) continue; const q = d - (s.hp === 1 ? 5 : 0) - (k.tgt === s ? 6 : 0) + (s.prot > G.t + 1.5 ? 12 : 0); if (q < bv) { bv = q; b = s; } } if (b) { if (k.tgt !== b) { k.tgt = b; k.aimT = 0; } k.seenT = G.t; k.last = { x: b.x, z: b.z }; } else if (k.tgt) { if (!standing(k.tgt) || k.tgt.mode === 'locker' && G.t - k.seenT > 1.5) { k.lk = k.tgt.mode === 'locker' ? k.tgt.job.locker : null; k.tgt = null; } else if (G.t - k.seenT < 2.2 && k.tgt.speed > 4) k.last = { x: k.tgt.x, z: k.tgt.z }; else if (G.t - k.seenT > 5) k.tgt = null; } }
+  if (k.think <= 0) { k.think = .2; let b = null, bv = 1e9; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const d = dist(k, s); if (d > L.see) continue; const v = Math.cos(wrap(dirTo(k, s) - k.a)) > .35 || k.tgt === s || d < 5; if (!v || (d > 3 && !canSee(k, s))) continue; const q = d - (s.hp === 1 ? 5 : 0) - (k.tgt === s ? 6 : 0) + (s.prot > G.t + 1.5 ? 12 : 0); if (q < bv) { bv = q; b = s; } } if (b) { if (k.tgt !== b) { k.tgt = b; k.aimT = 0; } k.seenT = G.t; k.last = { x: b.x, y: b.y, z: b.z }; } else if (k.tgt) { if (!standing(k.tgt) || k.tgt.mode === 'locker' && G.t - k.seenT > 1.5) { k.lk = k.tgt.mode === 'locker' ? k.tgt.job.locker : null; k.tgt = null; } else if (G.t - k.seenT < 2.2 && k.tgt.speed > 4) k.last = { x: k.tgt.x, y: k.tgt.y, z: k.tgt.z }; else if (G.t - k.seenT > 5) k.tgt = null; } }
   const dn = G.surv.filter((s) => s.hp === 0 && alive(s) && s.mode === 'free' && !(s.until > G.t)).sort((a, b) => dist(k, a) - dist(k, b))[0]; if (dn && (!k.tgt || dist(k, k.tgt) > 7 || dist(k, dn) < 4)) { if (dist(k, dn) < 1.8) actK(k, { id: 'pickup', p: dn }); else want = follow(k, dn, dt, true); return { want }; }
   const s = k.tgt; if (s) {
     const d = dist(k, s), los = d < 2 || canSee(k, s), to = dirTo(k, s); if (los && d < 3.1 && s.prot < G.t) { k.face = to; if (Math.abs(wrap(to - k.a)) < .4 && Math.random() < dt / Math.max(.05, L.react * .4)) attack(k); return { want: to }; }
     if (los && d > 4 && d < 14.5 && k.gunCd <= 0 && s.prot < G.t) { k.aimT += dt; k.face = to; if (k.aimT > .55 * L.gun && Math.abs(wrap(to - k.a)) < .15) { shoot(k, (Math.random() + Math.random() - 1) * L.aim * 2 + (s.mv > 3 ? rnd(-.05, .05) : 0)); k.aimT = 0; return { want: null }; } return { want: to, slow: .6 }; } k.aimT = Math.max(0, k.aimT - dt); if (los && d > 4.5 && d < 10 && k.lassoCd <= 0 && k.gunCd > 3 && Math.abs(wrap(to - k.a)) < .12 && Math.random() < dt * 1.6) { lasso(k, (Math.random() + Math.random() - 1) * L.aim * 2); return { want: null }; }
-    want = los && d < 7 && straight(k.x, k.z, s.x, s.z) ? to : follow(k, k.last || s, dt, true); if (!los && k.last && dist(k, k.last) < 1.2 && G.t - k.seenT > 2.2) k.tgt = null; return { want };
+    want = los && d < 7 && Math.abs(k.y - s.y) < .6 && straight(k.x, k.z, s.x, s.z, k.y, s.y) ? to : follow(k, k.last || s, dt, true); if (!los && k.last && dist(k, k.last) < 1.2 && G.t - k.seenT > 2.2) k.tgt = null; return { want };
   }
   if (k.lk) { const l = k.lk; if (dist(k, l) < 1.7) { k.lk = null; if (Math.random() < .55) actK(k, { id: 'search', p: l }); return { want }; } want = follow(k, { x: l.x + Math.sin(l.a) * 1.1, z: l.z + Math.cos(l.a) * 1.1 }, dt, true); if (want === null) k.lk = null; return { want }; }
   if (!k.patrol) { const og = props.gates.filter(() => G.powered); const c = (og.length ? og : props.gens.filter((g) => !g.done)).map((g) => ({ g, v: dist(k, g) * .5 - g.prog * .35 + (k.lastP === g ? 130 : 0) + rnd(30) })).sort((a, b) => a.v - b.v)[0]; k.patrol = c ? c.g : props.gens[0]; }
