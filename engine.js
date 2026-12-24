@@ -188,9 +188,9 @@ class Model {
   }
 }
 class Pose { // plays one clip at a time and cross-fades from whatever was showing
-  constructor(m) { this.m = m; this.o = new Float32Array(m.nb * 12); this.f = new Float32Array(m.nb * 12); this.clip = ''; this.t = 0; this.bl = 1; this.act = null; }
-  play(clip, dur, rate = 1) { this.act = { clip, dur: dur || this.m.an[clip].dur / rate, t: 0, rate }; } // one-shot over the base loop
-  stop() { this.act = null; }
+  constructor(m) { this.m = m; this.o = new Float32Array(m.nb * 12); this.f = new Float32Array(m.nb * 12); this.clip = ''; this.t = 0; this.bl = 1; this.act = null; this.seq = 0; }
+  play(clip, dur, rate = 1) { this.act = { clip, dur: dur || this.m.an[clip].dur / rate, t: 0, rate }; this.seq++; } // one-shot over the base loop
+  stop() { this.act = null; this.seq++; }
   update(dt, base, rate = 1) {
     this.t += dt * rate; if (this.act) { this.act.t += dt; if (this.act.t >= this.act.dur) this.act = null; }
     const c = this.act ? this.act.clip : base, id = this.act || base; if (id !== this.id) { this.f.set(this.o); this.bl = this.id === undefined ? 1 : 0; this.id = id; if (!this.act && this.clip !== base) this.t = 0; this.clip = c; }

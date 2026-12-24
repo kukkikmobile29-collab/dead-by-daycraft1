@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dead by Daycraft</title>
-<meta name="claude:search" content="A playable 3D browser game in Thai set on a blocky Minecraft-style farm at night. One killer, The Outlaw, hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
+<meta name="claude:search" content="A playable 3D browser game in Thai set on a blocky Minecraft-style farm at night. One killer, The Outlaw, hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends using a room code, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap">
 <style>
@@ -31,6 +31,9 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
 .sheet>div{width:100%;max-width:520px;background:#21150f;border-radius:8px;padding:20px}.sheet h2{font-size:27px;line-height:1.15;margin:0 0 10px}.sheet h3{font-size:17px;margin:14px 0 2px;color:var(--lamp)}.sheet p{margin:0 0 6px;color:#e2d0bb}.sheet .row{margin-top:16px}
 .sheet label{display:block;margin:12px 0 0}.sheet input[type=range]{width:100%;height:32px;accent-color:var(--lamp)}
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.nums div{line-height:1.2;font-size:14px;color:var(--dim)}.nums b{display:block;font-size:30px;color:var(--ink)}
+.mp{width:100%;flex:none;background:#4a5a2a}.sheet input[type=text]{width:100%;min-height:48px;padding:0 12px;border-radius:6px;border:2px solid #59412f;background:#120b07;color:var(--ink);font:600 17px "Chakra Petch",sans-serif;touch-action:auto;user-select:text;-webkit-user-select:text}#cd{text-transform:uppercase}.sheet .row.in{margin-top:4px}.row.in input{flex:2}.sheet label+input{margin-top:4px}button:disabled{opacity:.5}
+.warn{color:#ffb09c!important;overflow-wrap:anywhere}.code{display:flex;gap:12px;align-items:center;justify-content:space-between}.code b{font:700 44px/1 "Pixelify Sans",monospace;user-select:text;-webkit-user-select:text}.code .alt{flex:none}#l2 .seg{margin-top:10px}#pl{display:grid;gap:4px;margin-top:6px}#pl div{display:flex;justify-content:space-between;background:#2d1d15;padding:7px 12px;border-radius:4px}#pl .k{color:#ff8c78}#pl .s{color:#c9d47c}
+#wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--panel);padding:10px 18px;border-radius:6px;font-weight:600;text-align:center}
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
 #time{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));font-weight:700;font-size:21px;line-height:1;background:var(--panel);padding:8px 11px;border-radius:4px;font-variant-numeric:tabular-nums}
@@ -69,7 +72,8 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
   <p>ฟาร์มร้างตอนเที่ยงคืน มีนักล่าหนึ่งคนกับผู้รอดชีวิตสี่คน</p>
   <div class="roles"><button class="role k" id="rk" aria-pressed="true"><b>Killer</b>เล่นเป็น The Outlaw ล่าให้ครบสี่คน</button><button class="role s" id="rs" aria-pressed="false"><b>เซอร์</b>ปั่นไฟ 5 เครื่องแล้วหนีออกไป</button></div>
   <div class="seg" id="lv" role="group" aria-label="ความยากของบอท"><button data-l="easy">ง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div>
-  <div class="row"><button class="go" id="go">เริ่มเล่น</button><button class="alt" id="how">วิธีเล่น</button></div>
+  <div class="row"><button class="go" id="go">เล่นกับบอท</button><button class="alt" id="how">วิธีเล่น</button></div>
+  <button class="alt mp" id="mp">เล่นกับเพื่อนออนไลน์</button>
 </main>
 <div id="hud" class="hide">
   <div id="heart"></div><div id="red"></div><div id="marks"></div><div id="cross"></div>
@@ -83,6 +87,7 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
     <button class="b" id="bG" aria-label="ยิงปืน"><svg viewBox="0 0 24 24"><path d="M2 8h17v4h-7l-1 2H8l-2 6H2l2-8H2z"/></svg></button>
     <button class="b" id="bL" aria-label="บ่วงบาศ"><svg viewBox="0 0 24 24"><ellipse cx="13" cy="8" rx="8" ry="5"/><path d="M6 11c-2 4 1 6-2 10"/></svg></button>
     <button class="b" id="bS" aria-label="ย่อ">ย่อ</button></div>
+  <div id="wait" class="hide">สัญญาณขาด กำลังรอเจ้าของห้อง</div>
   <div id="keys"></div>
   <div id="intro" class="hide"><b id="it"></b><span id="is"></span></div>
 </div>
@@ -90,15 +95,24 @@ h1{font:700 clamp(38px,min(9vw,13vh),84px)/.92 "Pixelify Sans","Chakra Petch",sa
   <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีส้มจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า</p>
   <h3>Killer</h3><p>ฟันหรือยิงเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย ปืนยิงไกล 16 บล็อก บ่วงบาศดึงเข้ามาได้จาก 11 บล็อก รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
+  <h3>เล่นกับเพื่อน</h3><p>สร้างห้องแล้วส่งรหัสหรือลิงก์ให้เพื่อน เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
   <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q ยิง E บ่วงบาศ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   <div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet hide"><div><h2>หยุดเกมชั่วคราว</h2>
   <label for="sens">ความไวกล้อง</label><input type="range" id="sens" min="0.4" max="2.2" step="0.1"><label for="vol">เสียง</label><input type="range" id="vol" min="0" max="1" step="0.05">
   <div class="row"><button class="go" id="res">เล่นต่อ</button><button class="alt" id="quit">ออกไปเมนู</button></div></div></div>
 <div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="nums" id="en"></div><div id="er"></div><div class="row"><button class="go" id="again">เล่นอีกรอบ</button><button class="alt" id="back">เมนู</button></div></div></div>
-<script src="assets.js"></script>
-<script src="engine.js"></script>
-<script src="game.js"></script>
-<script src="main.js"></script>
+<div id="shRoom" class="sheet hide"><div><h2>เล่นกับเพื่อน</h2><p id="ln" class="warn hide" role="alert"></p>
+  <div id="l1"><label for="nm">ชื่อของคุณ</label><input type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ไม่เกิน 12 ตัวอักษร">
+    <div class="row"><button class="go" id="mk">สร้างห้อง</button></div>
+    <label for="cd">มีรหัสห้องแล้ว</label><div class="row in"><input type="text" id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 5 ตัว"><button class="alt" id="jn">เข้าห้อง</button></div><p id="lw" aria-live="polite"></p><div class="row"><button class="alt" id="lx">กลับ</button></div></div>
+  <div id="l2" class="hide"><div class="code"><b id="rc"></b><button class="alt" id="cp">คัดลอกลิงก์</button></div><p id="lh"></p><div id="pl"></div>
+    <div class="seg"><button id="sk_">เป็น Killer</button><button id="ss_">เป็นเซอร์</button></div><div class="seg" id="lv2" role="group" aria-label="ความยากของบอท"><button data-l="easy">บอทง่าย</button><button data-l="normal">ปกติ</button><button data-l="hard">ยาก</button></div><p id="lg" class="hide">รอเจ้าของห้องกดเริ่ม</p>
+    <div class="row"><button class="go" id="st">เริ่มเกม</button><button class="alt" id="lq">ออกจากห้อง</button></div></div></div></div>
+<script src="assets.js?v=2"></script>
+<script src="engine.js?v=2"></script>
+<script src="game.js?v=2"></script>
+<script src="net.js?v=2"></script>
+<script src="main.js?v=2"></script>
 </body>
 </html>
