@@ -1,0 +1,8 @@
+// The song for the last survivor: everybody in the match hears it from the moment one is left until the match is over.
+const MUS = { A: 30.16, B: 120.16, buf: null, src: null, g: null, wait: 0, bad: 0,
+  async load() { if (this.wait || this.buf || !SND.ctx || G.t < this.bad) return; this.wait = 1; const c = SND.ctx; try { const r = await fetch('last.mp3' + (window.VQ || '')); if (!r.ok) throw 0; const b = await r.arrayBuffer(), O = window.OfflineAudioContext || window.webkitOfflineAudioContext; let d = c; try { d = new O(2, 1, 32000); } catch (e) {} this.buf = await new Promise((y, n) => d.decodeAudioData(b, y, n)); } catch (e) { this.bad = (G ? G.t : 0) + 20; } this.wait = 0; },
+  one() { return !!G && G.surv.length > 1 && !G.over && G.surv.filter(alive).length === 1; },
+  play() { const c = SND.ctx, s = this.src = c.createBufferSource(), g = this.g = c.createGain(); s.buffer = this.buf; s.loop = true; s.loopStart = this.A; s.loopEnd = this.B; g.gain.value = 0; s.connect(g); g.connect(SND.g); s.start(); },
+  stop(t) { const s = this.src, g = this.g; if (!s) return; this.src = this.g = null; const n = SND.ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 4); s.stop(n + t + .1); },
+  tick() { if (!SND.ctx) return; const on = state !== 'menu' && this.one(); if (state === 'play' && G && !this.buf && (on || G.t > 12)) this.load(); if (!on) { this.stop(state === 'menu' ? .4 : 2); if (state === 'menu') { this.buf = null; this.bad = 0; } return; } if (!this.src) { if (!this.buf || SND.ctx.state !== 'running') return; this.play(); }
+    this.g.gain.setTargetAtTime(PREF.mus * .55 * (state === 'pause' ? .3 : cine.c ? .6 : 1), SND.ctx.currentTime, .12); } };
