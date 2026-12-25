@@ -7,9 +7,9 @@ const KB = {
     su: ['ทำสิ่งตรงหน้า / กดเข็ม', 'S', ['Space', 'Mouse0', 'KeyF']], sn: ['ย่อ', 'S', ['ShiftLeft', 'ShiftRight']], it: ['ใช้ไอเทม', 'S', ['KeyQ', '']], dh: ['Dead Hard', 'S', ['KeyE', '']], hide: ['เลือกซ่อนแล้วหนี', 'S', ['Digit1', '']], fight: ['เลือกสู้', 'S', ['Digit2', '']],
     ka: ['โจมตี', 'K', ['Mouse0', '']], k1: ['สกิล 1', 'K', ['Mouse2', 'KeyQ']], k2: ['สกิล 2', 'K', ['KeyE', '']], mo: ['โมริ', 'K', ['KeyR', '']], ku: ['ทำสิ่งตรงหน้า', 'K', ['Space', 'KeyF']],
     dl: ['ฟัน', 'D', ['Mouse0', '']], dh2: ['ฟันหนัก', 'D', ['Mouse2', '']], dr: ['กลิ้งหลบ', 'D', ['Space', '']], dp: ['ปัด', 'D', ['KeyF', 'KeyQ']], de: ['ดื่มยา', 'D', ['KeyE', '']],
-    ea: ['ฟัน', 'E', ['Mouse0', '']], eh: ['ฟันหนัก', 'E', ['Mouse2', 'KeyF']], ed: ['ก้าวหลบ', 'E', ['Space', '']], e1: ['ท่าพิเศษ 1', 'E', ['KeyQ', '']], e2: ['ท่าพิเศษ 2', 'E', ['KeyE', '']],
+    ea: ['ฟัน', 'E', ['Mouse0', '']], eh: ['ฟันหนัก', 'E', ['Mouse2', 'KeyR']], ep: ['ปัด (Killer Battle)', 'E', ['KeyF', '']], ed: ['ก้าวหลบ', 'E', ['Space', '']], e1: ['ท่าพิเศษ 1', 'E', ['KeyQ', '']], e2: ['ท่าพิเศษ 2', 'E', ['KeyE', '']],
   },
-  TABS: [['ทั่วไป', [['เดิน', ['up', 'down', 'left', 'right']], ['อื่นๆ', ['pause']]]], ['เซอร์', [['', ['su', 'sn', 'it', 'dh', 'hide', 'fight']]]], ['Killer', [['', ['ka', 'k1', 'k2', 'mo', 'ku']]]], ['ดวล', [['เซอร์', ['dl', 'dh2', 'dr', 'dp', 'de']], ['Killer', ['ea', 'eh', 'ed', 'e1', 'e2']]]]],
+  TABS: [['ทั่วไป', [['เดิน', ['up', 'down', 'left', 'right']], ['อื่นๆ', ['pause']]]], ['เซอร์', [['', ['su', 'sn', 'it', 'dh', 'hide', 'fight']]]], ['Killer', [['', ['ka', 'k1', 'k2', 'mo', 'ku']]]], ['ดวล', [['เซอร์', ['dl', 'dh2', 'dr', 'dp', 'de']], ['Killer', ['ea', 'eh', 'ed', 'ep', 'e1', 'e2']]]]],
   NO: /^(Control|Meta|OS|Alt|Escape$|F5$|F11$|F12$|ContextMenu|PrintScreen|NumLock|Unidentified|$)/, // the browser or the system keeps these
   b: {}, tog: false, inv: false, tab: 0, wait: null, held: {}, map: null, wt: 0, eat: '', pt: '',
 
@@ -34,7 +34,7 @@ const KB = {
 
   // ---- playing
   side() { return G.duel ? G.me.killer ? 'E' : 'D' : G.role === 'killer' ? 'K' : 'S'; },
-  RUN: { pause: () => pause(), su: () => useBtn(), sn: () => setSneak(KB.tog ? !IN.sneak : true), it: () => doItem(), dh: () => doDead(), hide: () => KB.pick(0), fight: () => KB.pick(1), ka: () => primary(), k1: () => skill1(), k2: () => skill2(), mo: () => doMori(), ku: () => useBtn(), dl: () => DUEL.press('l'), dh2: () => DUEL.press('h'), dr: () => DUEL.press('roll'), dp: () => DUEL.press('parry'), de: () => DUEL.press('heal'), ea: () => DUEL.press('a'), eh: () => DUEL.press('h'), ed: () => DUEL.press('dash'), e1: () => DUEL.press('s1'), e2: () => DUEL.press('s2') },
+  RUN: { pause: () => pause(), su: () => useBtn(), sn: () => setSneak(KB.tog ? !IN.sneak : true), it: () => doItem(), dh: () => doDead(), hide: () => KB.pick(0), fight: () => KB.pick(1), ka: () => primary(), k1: () => skill1(), k2: () => skill2(), mo: () => doMori(), ku: () => useBtn(), dl: () => DUEL.press('l'), dh2: () => DUEL.press('h'), dr: () => DUEL.press('roll'), dp: () => DUEL.press('parry'), de: () => DUEL.press('heal'), ea: () => DUEL.press('a'), eh: () => DUEL.press('h'), ed: () => DUEL.press('dash'), ep: () => { if (G.bt) DUEL.press('parry'); }, e1: () => DUEL.press('s1'), e2: () => DUEL.press('s2') },
   pick(i) { if (G.last && G.last.st === 'ask' && !G.duel) DUEL.pick(i); },
   walk() { if (joy.id !== null) return; const h = (id) => this.b[id].some((c) => c && this.held[c]) ? 1 : 0; IN.x = h('right') - h('left'); IN.y = h('up') - h('down'); IN.walk = false; },
   uses(c) { return Object.keys(this.ACT).filter((id) => this.b[id].includes(c)); },
@@ -47,10 +47,10 @@ const KB = {
   // ---- names on the screen
   BTN: { bA: 'ka', bG: 'k1', bL: 'k2', bM: 'mo', bI: 'it', bP: 'dh', bS: 'sn', dR: 'dr', dP: 'dp', dF: 'de', dD: 'ed', d1: 'e1', d2: 'e2' },
   paint() {
-    const on = !touchy, k = G && G.role === 'killer', put = (id, a) => { const v = on ? this.key(a, true) : ''; if (v) $(id).dataset.k = v; else delete $(id).dataset.k; }; for (const id in this.BTN) put(id, this.BTN[id]); put('bU', k ? 'ku' : 'su'); put('dA', k ? 'ea' : 'dl'); put('dH', k ? 'eh' : 'dh2'); $('lc0').querySelector('.kk').textContent = this.key('hide'); $('lc1').querySelector('.kk').textContent = this.key('fight');
+    const on = !touchy, k = G && G.role === 'killer', put = (id, a) => { const v = on ? this.key(a, true) : ''; if (v) $(id).dataset.k = v; else delete $(id).dataset.k; }; for (const id in this.BTN) put(id, this.BTN[id]); put('bU', k ? 'ku' : 'su'); put('dA', k ? 'ea' : 'dl'); put('dP', k ? 'ep' : 'dp'); put('dH', k ? 'eh' : 'dh2'); $('lc0').querySelector('.kk').textContent = this.key('hide'); $('lc1').querySelector('.kk').textContent = this.key('fight');
   },
   hint(ms) {
-    const k = G.role === 'killer', d = !!G.duel, L = d ? k ? ['ea', 'eh', 'ed', 'e1', 'e2'] : ['dl', 'dh2', 'dr', 'dp', 'de'] : k ? ['ka', ['k1', G.k.kit.n1], ['k2', G.k.kit.n2], 'ku'] : [['up', 'เดิน'], 'sn', 'su'], E_ = $('keys'); E_.textContent = '';
+    const k = G.role === 'killer', d = !!G.duel, L = d ? k ? ['ea', 'eh', 'ed', ...(G.bt ? [['ep', 'ปัด']] : []), 'e1', 'e2'] : ['dl', 'dh2', 'dr', 'dp', 'de'] : k ? ['ka', ['k1', G.k.kit.n1], ['k2', G.k.kit.n2], 'ku'] : [['up', 'เดิน'], 'sn', 'su'], E_ = $('keys'); E_.textContent = '';
     for (const q of L) { const [id, n] = Array.isArray(q) ? q : [q, this.ACT[q][0]], c = id === 'up' ? ['up', 'left', 'down', 'right'].map((x) => this.key(x, true)) : [this.key(id)]; if (!c.some((x) => x)) continue; const s = document.createElement('span'), t = document.createElement('span'); for (const x of c.every((x) => x.length === 1) && c.length > 1 ? [c.join('')] : c) { const e = document.createElement('kbd'); e.textContent = x; s.append(e); } t.textContent = n; s.append(t); E_.append(s); }
     show(E_, true); clearTimeout(this.ht); this.ht = setTimeout(() => show(E_, false), ms);
   },

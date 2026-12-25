@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=38">
+<link rel="stylesheet" href="kit.css?v=39">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=38', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=39', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -157,6 +157,7 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
 @media(max-height:430px){#prog{bottom:calc(64px + var(--sb))}#side{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
 #hud.du>*:not(#du):not(#dt):not(#pause):not(#stick):not(#heart):not(#red):not(#wh):not(#keys):not(#wait):not(#fpsv){display:none!important}
 #du{position:absolute;inset:0}#dtp,#dw,#dt,#lc,#lcw{zoom:var(--z)}#dtp{position:absolute;left:calc(16px + var(--sl,0px));right:calc(72px + var(--sr));top:calc(8px + var(--st));display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.3fr);gap:22px;align-items:start}#hud.du #pause{left:auto;right:calc(10px + var(--sr));margin:0}
 #dkb{max-width:560px}#dkb>b{display:block;text-align:center;font-size:20px;line-height:1.2;color:var(--gold)}#dkb.p2>b{color:#ff6a4a}
@@ -215,7 +216,7 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
   <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย เซอร์ที่เคยโดนแขวนสองครั้งหรือเหลือคนสุดท้าย พอล้มแล้วกดปุ่มกะโหลกเพื่อทำโมริได้ แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ / Mire Maw กระโดดข้ามกำแพงและใช้ลิ้นเมือก คนติดเมือกโดนทับจะล้มทันที / Pale Jester ปาไพ่แล้วสลับที่ ทิ้งตัวปลอมไว้ และสั่นกระดิ่งหลอนให้ได้ยินหัวใจปลอม / Gutter King บินพุ่งข้ามไม้กับหน้าต่างได้ และปล่อยฝูงแมลงสาบไปเกาะ ยืนนิ่งเพื่อปัดออก</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
   <h3>สู้ครั้งสุดท้าย</h3><p>เหลือเซอร์คนเดียวเมื่อไหร่ จะเลือกได้ว่าจะซ่อนแล้วหนี หรือสู้ ถ้าสู้จะได้ดาบและดวลตัวต่อตัวในวงหมอก ฟันและกลิ้งใช้แรง ดูท่าง้างของ Killer แล้วกลิ้งตอนอาวุธกำลังจะถึงตัว ปัดได้จังหวะพอดี Killer จะเซ ตอนเสียหลักกดฟันเพื่อซ้ำหนัก เลือด Killer เหลือครึ่งหนึ่งจะคลั่ง คีย์บอร์ด คลิกซ้ายฟัน คลิกขวาฟันหนัก Space กลิ้ง F ปัด E ดื่มยา</p>
-  <h3>Killer Battle</h3><p>Killer สู้กันเองในสนามที่เปิดตลอด ไม่ต้องสร้างห้อง กดเข้าสู้ได้เลย ที่ว่างมีบอทเล่นแทน ใครน็อกครบ 10 ก่อนหรือน็อกมากสุดใน 4 นาทีชนะ ฟันโดนแล้วต่อด้วยท่าหนัก สกิล หรือก้าวหลบได้ทันที โดนล้มอยู่กดก้าวหลบเพื่อกลิ้งหนี</p>
+  <h3>Killer Battle</h3><p>Killer สู้กันเองในสนามที่เปิดตลอด ไม่ต้องสร้างห้อง กดเข้าสู้ได้เลย ที่ว่างมีบอทเล่นแทน ใครน็อกครบ 10 ก่อนหรือน็อกมากสุดใน 4 นาทีชนะ ฟันโดนแล้วต่อด้วยท่าหนัก สกิล หรือก้าวหลบได้ทันที โดนล้มอยู่กดก้าวหลบเพื่อกลิ้งหนี กดปัดก่อนโดนฟันนิดเดียว ศัตรูจะเสียหลักให้สวน ตั้งจำนวนบอทได้ และมีสนาม 1 ต่อ 1 ที่ไม่มีบอท</p>
   <h3>เพิร์คและไอเทม</h3><p>ใส่เพิร์คได้ 4 ช่องแยกฝั่ง Killer กับเซอร์ กดปุ่มเพิร์คในล็อบบี้ ในด่านมีหีบ 6 ใบ เซอร์ค้นแล้วได้ไอเทมสุ่ม พกได้ทีละชิ้น แตะปุ่มไอเทมเพื่อใช้ ถ้าเห็นโทเท็มติดไฟ ให้ล้างเพื่อหยุดคำสาปของ Killer</p>
   <h3>สกิน</h3><p>แตะรูปหน้าของคุณมุมขวาบน แล้วเลือกไฟล์สกิน Minecraft จากเครื่อง ใช้ได้ตั้งแต่ 64×64 ถึง 512×512 ทั้งแขนปกติและแขนเรียว ใส่ตอนเล่นเป็นเซอร์ และเพื่อนในห้องเห็นด้วย</p>
   <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง หรือสร้างห้องเองแล้วตั้งรหัสผ่านและจำนวนคนได้ เพิ่มเพื่อนด้วยรหัส 8 ตัวแล้วกดชวนเข้าห้องได้ทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
@@ -229,6 +230,7 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
   <div class="row"><button class="pl" id="lay">จัดปุ่มเอง</button><button class="pl" id="shb"></button></div>
   <button class="pl hide" id="kbb">ตั้งปุ่มคีย์บอร์ดและเมาส์</button><button class="pl" id="fsb1"></button><button class="pl" id="fpb"></button><button class="pl" id="oth"></button></div></div><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p></div>
   <div class="row"><button class="go" id="res"></button><button class="pl" id="quit">ออกไปล็อบบี้</button></div></div></div>
+<div id="shBot" class="sheet hide"><div><div class="hd"><h2 style="flex:1">บอท</h2><button class="pl" id="btx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><h3>จำนวนบอทฝั่งเซอร์</h3><div class="row" id="btc"></div><p>คนน้อยลง ไฟที่ต้องปั่นก็น้อยลง เล่นกับเพื่อนแบบไม่มีบอทเลือกปิด ถ้าไม่มีใครเป็น Killer บอทจะเป็นให้ เล่น Killer คนเดียวจะมีเซอร์บอทให้ล่าหนึ่งตัว</p><h3>ความเก่งของบอท</h3><div class="row" id="btl"></div></div></div>
 <div id="shKeys" class="sheet full hide"><div><div class="hd"><h2 style="flex:1">ปุ่มคีย์บอร์ดและเมาส์</h2><button class="pl" id="kbz" style="width:auto;padding:0 12px">คืนค่าเริ่มต้น</button><button class="pl" id="kbx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div>
   <div class="row" id="kbt"></div><p id="kbn" aria-live="polite"></p><div class="scr"><div id="kbl"></div></div></div></div>
 <div id="shShd" class="sheet full hide"><div><div class="hd"><h2 style="flex:1">Shader จาก Minecraft Java</h2><button class="pl" id="shx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr">
@@ -256,28 +258,28 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=38"></script>
-<script src="assets.js?v=38"></script>
-<script src="engine.js?v=38"></script>
-<script src="xmas.js?v=38"></script>
-<script src="mesh.js?v=38"></script>
-<script src="swamp.js?v=38"></script>
-<script src="outfit.js?v=38"></script>
-<script src="skins.js?v=38"></script>
-<script src="game.js?v=38"></script>
-<script src="skillfx.js?v=38"></script>
-<script src="friends.js?v=38"></script>
-<script src="music.js?v=38"></script>
-<script src="event.js?v=38"></script>
-<script src="mori.js?v=38"></script>
-<script src="perks.js?v=38"></script>
-<script src="duel.js?v=38"></script>
-<script src="net.js?v=38"></script>
-<script src="edit.js?v=38"></script>
-<script src="keys.js?v=38"></script>
-<script src="main.js?v=38"></script>
-<script src="battle.js?v=38"></script>
-<script src="app.js?v=38"></script>
-<script src="shui.js?v=38"></script>
+<script src="lang.js?v=39"></script>
+<script src="assets.js?v=39"></script>
+<script src="engine.js?v=39"></script>
+<script src="xmas.js?v=39"></script>
+<script src="mesh.js?v=39"></script>
+<script src="swamp.js?v=39"></script>
+<script src="outfit.js?v=39"></script>
+<script src="skins.js?v=39"></script>
+<script src="game.js?v=39"></script>
+<script src="skillfx.js?v=39"></script>
+<script src="friends.js?v=39"></script>
+<script src="music.js?v=39"></script>
+<script src="event.js?v=39"></script>
+<script src="mori.js?v=39"></script>
+<script src="perks.js?v=39"></script>
+<script src="duel.js?v=39"></script>
+<script src="net.js?v=39"></script>
+<script src="edit.js?v=39"></script>
+<script src="keys.js?v=39"></script>
+<script src="main.js?v=39"></script>
+<script src="battle.js?v=39"></script>
+<script src="app.js?v=39"></script>
+<script src="shui.js?v=39"></script>
 </body>
 </html>
