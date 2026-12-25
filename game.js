@@ -133,7 +133,7 @@ function actS(s, o) {
     case 'heal': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); s.sk = rnd(3.5, 6); p.healer = s; gsfx('dig.cloth', p, .75, .95); break;
     case 'gate': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); gsfx('random.lever_click', p, .9, .8); break;
     case 'locker': s.inT = G.t; p.who = s; p.clip = 'open_close'; p.ct = 0; s.job = { locker: p, out: [s.x, s.z] }; s.mode = 'locker'; s.x = p.x; s.z = p.z; s.a = p.a; gsfx('random.door_close', s, .8, .9); break;
-    case 'hatch': escape(s); break; case 'ds': strike(s); break; case 'chest': case 'cleanse': case 'self': case 'ub': startWork(s, o); break;
+    case 'hatch': getAway(s); break; case 'ds': strike(s); break; case 'chest': case 'cleanse': case 'self': case 'ub': startWork(s, o); break;
   }
 }
 function dropPallet(p, s) {
@@ -142,7 +142,7 @@ function dropPallet(p, s) {
 }
 function stunKiller(by) { const k = G.k; if (k.mode === 'stun' || k.mode === 'mori') return; if (k.carry) { const v = k.carry; dropCarry(true); v.hp = 1; } k.swing = 0; k.v = null; const tS = onStun(C.stun); lock(k, 'stun', tS, 'stun'); G.stats.pallets++; gsfx('mob.endermen.scream', k, .85, .58, 26); gsfx('random.anvil_land', k, .9, .62); gburst(14, k.x, k.y + 1.6, k.z, 'ember'); to(k, { sh: .35 }); tell(k, 'โดนกระดานฟาด!', 'bad'); if (by) { by.st.stuns++; tell(by, 'สตั้น ' + k.name + '!', 'good'); } k.bl = 0; k.chaseT = 0; }
 function dropCarry(freeIt) { const k = G.k, v = k.carry; if (!v) return; k.carry = null; v.mode = 'free'; v.wig = 0; const a = k.a + 1.2; v.x = k.x; v.z = k.z; v.y = v.gy = k.gy; moveBody(v, Math.sin(a) * .8, Math.cos(a) * .8); v.warp++; if (freeIt) { v.hp = 1; v.prot = G.t + 1; v.burst = G.t + 2; } }
-function escape(s) { if (!alive(s)) return; s.mode = 'out'; s.pose.stop(); if (s.use) s.use = null; say(s.name + ' หนีรอดแล้ว', 's', s, 'คุณหนีรอด!'); gsfx('random.levelup', null, .8, 1.1); }
+function getAway(s) { if (!alive(s)) return; s.mode = 'out'; s.pose.stop(); if (s.use) s.use = null; say(s.name + ' หนีรอดแล้ว', 's', s, 'คุณหนีรอด!'); gsfx('random.levelup', null, .8, 1.1); }
 function die(s, mori) { if (!alive(s)) return; s.mode = 'dead'; G.stats.kills++; if (s.hookP) { s.hookP.who = null; s.hookP = null; } if (!mori) gsfx('mob.wither.shoot', s, .9, .5, 60); gburst(26, s.x, s.y + (mori ? .4 : 1.2), s.z, 'smoke'); say(s.name + (mori ? ' โดนโมริ' : ' ถูกสังเวย'), 'k'); }
 function unhook(v, by) { const h = v.hookP; if (h) h.who = null; v.hookP = null; v.mode = 'free'; v.hp = 1; v.heal = 0; v.prot = G.t + 5; v.burst = G.t + 2.5; v.pose.stop(); v.flee = G.t + 2; const a = h ? h.a : 0; v.x = (h ? h.x : v.x) + Math.sin(a) * .9; v.z = (h ? h.z : v.z) + Math.cos(a) * .9; v.warp++; v.y = v.gy = groundAt(v.x, v.z, GY + .5); gsfx('block.bell.hit', v, .6, 1.3, 30); gsfx('dig.cloth', v, .8, .8); onUnhook(v, by, h); if (by) { by.st.saves++; say(by.name + ' ช่วย ' + v.name + ' ลงจากตะขอ', 's'); } }
 function hurt(s, how, melee) {
@@ -424,7 +424,7 @@ function step(dt) {
     if (s.hp === 0) { if (!s.healer || !s.healer.use) s.bleed -= dt; if (s.bleed <= 0) { die(s); continue; } if (k.job && k.job.p === s) { s.speed = 0; continue; } }
     if (s.healer && (!s.healer.use || s.healer.use.p !== s)) s.healer = null; if (s.mode === 'locker') { if (s.bot) botSurvivor(s, dt); continue; }
     if (s.peer) moveRemote(s, dt); else moveSurvivor(s, dt); if (s.use) workS(s, dt);
-    if (standing(s) && dist(s, k) < 13 && s.speed > 3 && !k.carry && canSee(k, s)) chase = true; if (props.gates.some((q) => q.open && (s.z - q.bz) * q.s > .6 && Math.abs(s.x - 88.5) < 4)) escape(s);
+    if (standing(s) && dist(s, k) < 13 && s.speed > 3 && !k.carry && canSee(k, s)) chase = true; if (props.gates.some((q) => q.open && (s.z - q.bz) * q.s > .6 && Math.abs(s.x - 88.5) < 4)) getAway(s);
   }
   k.chaseT = chase ? k.chaseT + dt : Math.max(0, k.chaseT - dt * 3); if (chase && !k.bot) g.stats.chase += dt;
   for (const p of props.gens) { if (p.reg && !(p.blk > g.t)) { p.prog -= C.regress * dt; if (p.prog <= 0) { p.prog = 0; p.reg = false; } } if (!(['skillcheck_fail', 'damaged_kick'].includes(p.clip) && p.ct < 1.1)) p.clip = p.done ? 'running' : p.users ? 'repair_fast' : p.reg ? 'regress' : 'idle'; }
