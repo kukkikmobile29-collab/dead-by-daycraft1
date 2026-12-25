@@ -5,7 +5,7 @@ const OUTFIT = {
   TITLE: { outlaw: { xmas: 'นายอำเภอซานต้า', ice: 'คาวบอยเยือกแข็ง' }, hollow: { xmas: 'กวางเรนเดียร์หลอน', ice: 'ผีคริสตัล' }, suit_axe: { xmas: 'ซานต้าบุชเชอร์', ice: 'เพชฌฆาตน้ำแข็ง' }, yule_man: { xmas: 'พ่อเฒ่ายูล', ice: 'อสูรธารน้ำแข็ง' }, frog: { xmas: 'กบซานต้าจอมตะกละ', ice: 'กบบึงเยือกแข็ง' } },
   SW: { base: ['#6b6672', '#38333f'], xmas: ['#c3202a', '#f2f0ea'], ice: ['#7fd0f5', '#e6f7ff'] },
   ok: (s) => s === 'xmas' || s === 'ice' ? s : 'base', of: (kid) => OUTFIT.ok((PREF.ks || {})[kid]),
-  ACC: { none: 'ไม่ใส่', santa: 'หมวกซานต้า', deer: 'เขากวาง', elf: 'หมวกเอลฟ์', scarf: 'ผ้าพันคอ', star: 'ดาวต้นคริสต์มาส' }, okA: (a) => a && a !== 'none' && Object.hasOwn(OUTFIT.ACC, a) ? a : 'none',
+  ACC: { none: 'ไม่ใส่', santa: 'หมวกซานต้า', deer: 'เขากวาง', elf: 'หมวกเอลฟ์', scarf: 'ผ้าพันคอ', star: 'ดาวต้นคริสต์มาส' }, okA: (a) => EV.ok(a) ? a : a && a !== 'none' && Object.hasOwn(OUTFIT.ACC, a) ? a : 'none',
   // ---- parts, all of them real meshes. S: the shape being built; b: the bone a part moves with; units are 16 to a block
   hat(S, b, cx, y, cz, r, h, { col = 'red', fur = 'fur', side = 1, e = 6, back = .35, bell, k: K_ = 1 } = {}) { // a soft hat that folds over: the path leans further the higher it gets
     S.on(b); const N = 9, P = [[cx, y + .2 * K_, cz]]; let p = P[0], a = 0; for (let i = 1; i <= N; i++) { const t = i / N; a = 2.75 * t ** 1.7; const L = h * 1.5 / N; p = [p[0] + Math.sin(a) * L * side, p[1] + Math.cos(a) * L, p[2] + Math.sin(a) * L * back]; P.push(p); }
@@ -89,6 +89,6 @@ const OUTFIT = {
   bot: (i, s = 0) => ['santa', 'deer', 'scarf', 'elf'][(i + s) % 4],
   // ---- drawing
   killer(kid, skin, o, x, y, z, a, opt = {}) { const f = this.get(kid, skin); drawModel(M[kid], f ? f.tex : texOf[kid], o, x, y, z, a, opt); if (f && !opt.auraOnly) drawModel(f.m, ART.tex(), o, x, y, z, a, { lt: opt.lt }); },
-  wear(acc, o, x, y, z, a, opt = {}) { const m = this.acc(acc); if (m && !opt.auraOnly) drawModel(m, ART.tex(), o, x, y, z, a, { lt: opt.lt }); },
+  wear(acc, o, x, y, z, a, opt = {}) { if (EV.ok(acc)) { const q = opt.auraOnly ? null : EV.worn(acc); if (q) drawModel(q.m, q.tex, o, x, y, z, a, { lt: opt.lt }); return; } const m = this.acc(acc); if (m && !opt.auraOnly) drawModel(m, ART.tex(), o, x, y, z, a, { lt: opt.lt }); },
   glowOf(kid, skin, p, x, y, z, a) { if (skin === 'xmas' && kid === 'hollow') { const q = p.point(3, [0, 32.9, (OUTFIT.nose || -4.9) - .8], x, y, z, a); bill(q[0], q[1], q[2], .12, 'glow', [1.4, .1, .05], .7); } else if (skin === 'ice' && Math.random() < .12) { const q = p.point(0, [rnd(-6, 6), rnd(8, 34), rnd(-3, 3)], x, y, z, a); fx({ x: q[0], y: q[1], z: q[2], vy: -.25, life: 1.1, s: .022, c: [1.1, 1.3, 1.5], k: 'glow', a: .8 }); } },
 };
