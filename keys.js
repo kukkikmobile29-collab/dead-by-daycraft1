@@ -50,7 +50,7 @@ const KB = {
     const on = !touchy, k = G && G.role === 'killer', put = (id, a) => { const v = on ? this.key(a, true) : ''; if (v) $(id).dataset.k = v; else delete $(id).dataset.k; }; for (const id in this.BTN) put(id, this.BTN[id]); put('bU', k ? 'ku' : 'su'); put('dA', k ? 'ea' : 'dl'); put('dP', k ? 'ep' : 'dp'); put('dH', k ? 'eh' : 'dh2'); $('lc0').querySelector('.kk').textContent = this.key('hide'); $('lc1').querySelector('.kk').textContent = this.key('fight');
   },
   hint(ms) {
-    const k = G.role === 'killer', d = !!G.duel, L = d ? k ? ['ea', 'eh', 'ed', ...(G.bt ? [['ep', 'ปัด']] : []), 'e1', 'e2'] : ['dl', 'dh2', 'dr', 'dp', 'de'] : k ? ['ka', ['k1', G.k.kit.n1], ['k2', G.k.kit.n2], 'ku'] : [['up', 'เดิน'], 'sn', 'su'], E_ = $('keys'); E_.textContent = '';
+    const k = G.role === 'killer', d = !!G.duel, L = G.hunt ? PH.keys() : d ? k ? ['ea', 'eh', 'ed', ...(G.bt ? [['ep', 'ปัด']] : []), 'e1', 'e2'] : ['dl', 'dh2', 'dr', 'dp', 'de'] : k ? ['ka', ['k1', G.k.kit.n1], ['k2', G.k.kit.n2], 'ku'] : [['up', 'เดิน'], 'sn', 'su'], E_ = $('keys'); E_.textContent = '';
     for (const q of L) { const [id, n] = Array.isArray(q) ? q : [q, this.ACT[q][0]], c = id === 'up' ? ['up', 'left', 'down', 'right'].map((x) => this.key(x, true)) : [this.key(id)]; if (!c.some((x) => x)) continue; const s = document.createElement('span'), t = document.createElement('span'); for (const x of c.every((x) => x.length === 1) && c.length > 1 ? [c.join('')] : c) { const e = document.createElement('kbd'); e.textContent = x; s.append(e); } t.textContent = n; s.append(t); E_.append(s); }
     show(E_, true); clearTimeout(this.ht); this.ht = setTimeout(() => show(E_, false), ms);
   },

@@ -63,7 +63,7 @@ const DUEL = {
     if (!this.in(a) || G.duel.ph !== 'fight') return false; const k = this.next(a, id); if (!this.def(a, k)) return false; if (this.can(a, k)) { this.start(a, k, dir); a.d.buf = ''; return true; } if (a.d.st <= 0 && a === G.me && id !== 'heal') this.dry = G.t; a.d.buf = id; a.d.bufT = G.t + .42; a.d.bufD = dir; return false;
   },
   press(id) { // this device
-    if (G && G.bt) return BT.press(id);
+    if (G && G.bt) return (G.hunt ? PH : BT).press(id);
     if (state !== 'play' || !G || !G.duel || EDIT.on || menuOpen() || (cine.c && cine.c.see)) return; const a = G.me; if (!this.in(a) || a.bot || G.duel.ph !== 'fight') return; IN.yaw = wrap(view.yaw - (DV.phi || 0)); let dir; if (id === 'roll' || id === 'dash') { const w2 = wantOf(IN); dir = w2 === null ? wrap(dirTo(a, this.foe(a)) + Math.PI) : wrap(w2); }
     this.act(a, id, dir);
   },
