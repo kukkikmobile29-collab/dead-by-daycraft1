@@ -1,7 +1,7 @@
 // What a skill looks like. The rules send one short event (xs); every device draws it, in the colours of the killer's outfit.
 'use strict';
 const XFX = {
-  C: { outlaw: [[1.5, .95, .4], [1.3, .5, .15]], hollow: [[.75, .3, 1.35], [.3, .1, .6]], suit_axe: [[1.35, .14, .1], [.7, .05, .05]], yule_man: [[.55, .88, 1.35], [1.1, .16, .1]] },
+  C: { outlaw: [[1.5, .95, .4], [1.3, .5, .15]], hollow: [[.75, .3, 1.35], [.3, .1, .6]], suit_axe: [[1.35, .14, .1], [.7, .05, .05]], yule_man: [[.55, .88, 1.35], [1.1, .16, .1]], frog: [[.72, 1.2, .28], [.3, .62, .12]] },
   tones(kid, ks) { return ks === 'xmas' ? [[1.35, .16, .13], [1.3, 1.26, 1.18], [.22, 1.05, .36], [1.5, 1.02, .34]] : ks === 'ice' ? [[.42, .95, 1.5], [1.15, 1.35, 1.5]] : this.C[kid]; },
   kinds: { xmas: { shade: 'xsnow', smoke: 'xpuff', ember: 'xgold', debris: 'xconf', snow: 'xconf' }, ice: { shade: 'xice', smoke: 'xpuff', ember: 'xice', debris: 'xice', snow: 'xice' } },
   kind: (k, n) => (XFX.kinds[k.ks] || {})[n] || n,
@@ -27,6 +27,11 @@ const XFX = {
     else if (n === 'pounce') { this.ring(x, y + .05, z, .3, 2.1, .12, c0, .45); this.star(x, y + 1.4, z, .5, c1, .2); this.add({ x, y, z, life: .95, draw: (p, u) => { const K_ = G && G.k; if (!K_ || K_.mode !== 'pounce') return; const q = K_, r = [-Math.cos(q.a), Math.sin(q.a)]; p.w = p.w || []; p.w.push([q.x, q.y, q.z, r]); if (p.w.length > 16) p.w.shift(); for (let i = 1; i < p.w.length; i++) { const v = i / p.w.length, A = p.w[i - 1], B = p.w[i]; for (const [s, h] of [[-.42, .75], [-.28, 1.05], [.28, 1.05], [.42, .75]]) rope(A[0] + A[3][0] * s, A[1] + h, A[2] + A[3][1] * s, B[0] + B[3][0] * s, B[1] + h, B[2] + B[3][1] * s, .03 * v + .004, c[(s > 0) * 1 % c.length], .8 * v); } if (Math.random() < .5) this.bits(1, q.x, q.y + .5, q.z, c, 1, 1.4); } }); }
     else if (n === 'trap') { this.flake(x, y + .05, z, 1.35, X ? [c0, c1] : [c0, c1], 1.2, 1.5); this.ring(x, y + .05, z, 1.9, .5, .07, c1, .6); this.bits(10, x, y + .3, z, c, 1.4, 2.4); }
     else if (n === 'snap') { this.shards(x, y, z, 0, 9, .5, .8, c, 1.3); this.ring(x, y + .05, z, .2, 2.4, .14, c0, .5); this.flake(x, y + .06, z, 1.8, [c1, c0], 1.2, 3); this.bits(X ? 30 : 18, x, y + .5, z, c, 3.6, 5, .05); }
+    else if (n === 'leap') { // len: time in the air. The shadow of what is coming down tells everybody where to run from
+      this.add({ x, y, z, life: len, draw: (p, u) => { const r = LEAP.r, b = .5 + .5 * Math.sin(u * 26), y_ = y + .035; decal(x, y_, z, r * (.55 + u * .55), r * (.55 + u * .55), 0, 'shadow', [0, 0, 0], .45 + u * .5); let q = null; for (let i = 0; i <= 28; i++) { const v = i / 28 * 6.2832, e = [x + Math.cos(v) * r, z + Math.sin(v) * r]; if (q) rope(q[0], y_ + .02, q[1], e[0], y_ + .02, e[1], .035 + u * .03, i % 2 ? [1.3, .25, .12] : c0, .55 + b * .4); q = e; } } });
+      this.ring(x2, y + .05, z2, .3, 2, .12, c0, .4); this.bits(12, x2, y + .2, z2, c, 2.6, 2.4); }
+    else if (n === 'land') { this.ring(x, y + .06, z, .4, 3.6, .2, c0, .5); this.ring(x, y + .07, z, .3, 2.4, .1, c1, .45, .06); this.bits(X || I ? 30 : 18, x, y + .2, z, c, 4.2, 4.4, .055); if (a) { for (let i = 0; i < 3; i++) SW.ring(x + rnd(-.8, .8), z + rnd(-.8, .8), 1); burst(26, x, 1.98, z, { k: 'white', c: [.34, .44, .30], g: 9, life: .9, s: .06, v1: 3.4, u0: 2, u1: 5.5 }); } }
+    else if (n === 'tongue') { const s = G.surv[x2]; this.add({ x, y, z, life: .42, draw: (p, u) => { const e = u < .35 ? u / .35 : 1 - (u - .35) / .65, q = 1 - (1 - e) ** 2, K_ = k, h = K_.kid === 'frog' ? K_.pose.point(TONGUE_B, [0, 25, -9], K_.x, K_.y, K_.z, K_.a) : [K_.x, K_.y + 1.4, K_.z], A = s ? [s.x, s.y + 1.1, s.z] : [x + f[0] * len, y + .9, z + f[1] * len], E = [lerp(h[0], A[0], q), lerp(h[1], A[1], q), lerp(h[2], A[2], q)]; rope(...h, ...E, .075, [.52, .16, .2], .98, .12 * (1 - q)); rope(...h, ...E, .03, [.86, .42, .46], .9, .12 * (1 - q)); bill(...E, .13, 'white', [.66, .24, .28], .95); bill(...E, .3, 'glow', c0, .5); } }); }
     else if (n === 'swing') this.bits(6, x, y + 1.1, z, c, 2, 2, .035);
   },
   // a trap on the ground, every frame
@@ -37,5 +42,6 @@ const XFX = {
   bulbs(x0, y0, z0, x1, y1, z1, sag) { // lights along a festive rope
     const c = this.tones('outlaw', 'xmas'); for (let i = 1; i < 12; i++) { const t = i / 12, y = lerp(y0, y1, t) - Math.sin(t * Math.PI) * sag - .05, on = (i + (G.t * 7 | 0)) % 3 ? .75 : 1; bill(lerp(x0, x1, t), y, lerp(z0, z1, t), .05, 'white', c[i % 4].map((v) => v * on), .98); bill(lerp(x0, x1, t), y, lerp(z0, z1, t), .13, 'glow', c[i % 4], .5 * on); } },
 };
-Object.assign(FXP, { xsnow: { k: 'smoke', c: [.86, .92, 1], g: -.2, life: 1.3, s: .22, s1: .85, a: .7, v1: 1.4, u0: .2, u1: 1.6 }, xpuff: { k: 'smoke', c: [.8, .87, .97], g: -.3, life: 1.5, s: .26, s1: .8, a: .5, v1: .7, u0: .3, u1: 1.1 }, xgold: { k: 'spark', c: [1.4, .95, .35], g: 3, life: .9, s: .07, v1: 3, u1: 3 }, xconf: { k: 'white', c: [.95, .2, .18], g: 7, life: 1.2, s: .05, v1: 3, u0: .8, u1: 4 }, xice: { k: 'white', c: [.6, .88, 1], g: 6, life: 1, s: .055, v1: 2.6, u0: .5, u1: 3.4 } });
+const TONGUE_B = 3; // the jaw
+Object.assign(FXP, { slime: { k: 'white', c: [.42, .72, .16], g: 8, life: 1, s: .06, v1: 2.4, u1: 3 }, xsnow: { k: 'smoke', c: [.86, .92, 1], g: -.2, life: 1.3, s: .22, s1: .85, a: .7, v1: 1.4, u0: .2, u1: 1.6 }, xpuff: { k: 'smoke', c: [.8, .87, .97], g: -.3, life: 1.5, s: .26, s1: .8, a: .5, v1: .7, u0: .3, u1: 1.1 }, xgold: { k: 'spark', c: [1.4, .95, .35], g: 3, life: .9, s: .07, v1: 3, u1: 3 }, xconf: { k: 'white', c: [.95, .2, .18], g: 7, life: 1.2, s: .05, v1: 3, u0: .8, u1: 4 }, xice: { k: 'white', c: [.6, .88, 1], g: 6, life: 1, s: .055, v1: 2.6, u0: .5, u1: 3.4 } });
 const xs = (...a) => pub({ xs: a.map((v) => typeof v === 'number' ? r2(v) : v) });

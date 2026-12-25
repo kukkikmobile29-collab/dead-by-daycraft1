@@ -35,7 +35,7 @@ function runCine(dt) { // sounds, effects and words that are due
 function cineCam() { // cuts and moves exactly as in the world
   const c = cine.c, T1 = c.t * 20, L = c.shots; let v = L[0], fv = 50; c.P.shots.forEach((s, i) => { if (T1 < s[0]) return; const u = (T1 - s[0]) / 20; if (!s[7]) v = L[i]; else { const e = (s[8] ? C3 : S3)(u / s[7]), b = v; v = b.map((x, j) => x + (L[i][j] - x) * e); } if (s[9]) fv = s[10] ? lerp(fv, s[9], S3(u / s[10])) : s[9]; });
   const n = c.sh > 0 ? c.sa * c.sh * .22 : 0; cam.x = v[0] + rnd(-n, n); cam.y = v[1] + rnd(-n, n); cam.z = v[2] + rnd(-n, n); const dx = v[3] - cam.x, dy = v[4] - cam.y, dz = v[5] - cam.z; cam.yaw = Math.atan2(dx, dz); cam.pitch = -Math.atan2(dy, Math.hypot(dx, dz)); cam.cine = Math.tan(fv * Math.PI / 360) * clamp(1.12 / (cv.width / cv.height), 1, 2.1); hole = [c.x + Math.sin(c.a) * .8, c.z + Math.cos(c.a) * .8, 4.6];
-  const K = { hollow: [.5, .34, .8], suit_axe: [.95, .34, .26], yule_man: [.45, .62, .95], outlaw: [1, .62, .3] }[c.kid]; lights.unshift({ x: c.x + Math.sin(c.a) * 1.4 - Math.cos(c.a) * 1.6, y: c.y + 2.6, z: c.z + Math.cos(c.a) * 1.4 + Math.sin(c.a) * 1.6, r: 7, c: K }, { x: cam.x, y: cam.y + .6, z: cam.z, r: 6, c: [.5, .46, .42] });
+  const K = { hollow: [.5, .34, .8], suit_axe: [.95, .34, .26], yule_man: [.45, .62, .95], outlaw: [1, .62, .3], frog: [.62, .95, .42] }[c.kid]; lights.unshift({ x: c.x + Math.sin(c.a) * 1.4 - Math.cos(c.a) * 1.6, y: c.y + 2.6, z: c.z + Math.cos(c.a) * 1.4 + Math.sin(c.a) * 1.6, r: 7, c: K }, { x: cam.x, y: cam.y + .6, z: cam.z, r: 6, c: [.5, .46, .42] });
   $('cd').style.opacity = clamp(Math.max(1 - c.t / .22, (c.t - 6.45) / .3), 0, 1);
 }
 // ---- the world's effect names, drawn with this game's particles

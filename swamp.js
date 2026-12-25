@@ -78,6 +78,7 @@ float al=clamp(.66+f*.3+scum*.3-s*.16,0.,.97);o=vec4(mix(x,fogc,fogk(d)),max(al,
   ring(x, z, a = 1) { this.rp.push({ x, z, a, t: 0 }); if (this.rp.length > 24) this.rp.shift(); },
   step(a) { const f = a.mv > 4 || a.killer, s = a.sneak ? .25 : f ? 1 : .55; this.ring(a.x, a.z, s); if (!a.sneak) burst(a.killer ? 7 : 4, a.x, 1.98, a.z, { k: 'white', c: [.30, .38, .28], g: 9, life: .55, s: .035, v1: 1.3, u0: .8, u1: f ? 2.4 : 1.3 }); sfx('swamp.wade', mine(a) ? null : a, s * (a.killer ? .9 : .7), (a.killer ? .72 : 1) * rnd(.9, 1.1), a.killer ? G.t < a.hide ? 9 : 22 : a.sneak ? 6 : 18); },
   croak(t) { if (t < (this.ct || 0)) return; this.ct = t + rnd(2.5, 7); const L = this.cells; if (!L.length || !SND.ctx) return; const c = L[Math.random() * L.length | 0], e = SND.ear; if (Math.hypot(c[0] - e.x, c[1] - e.z) < 34) sfx('swamp.frog', { x: c[0], y: 2, z: c[1] }, .5, rnd(.55, 1), 36); },
-  load(m) { if (!m.snd || this.sl) return; this.sl = m.snd; for (const k in m.snd.ids) A.snd[k] = m.snd.ids[k].map(([i, v, q]) => [i + 2000, v, q]); this.dec(); },
-  dec() { if (!SND.ctx || !this.sl || this.dn) return; this.dn = true; this.sl.wav.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i + 2000] = b; }, () => {}); } catch (e) {} }); },
+  sets: [], load(m) { // sounds that come with a map or a killer
+    if (!m.snd || m.snd.at) return; const at = m.snd.at = 2000 + this.sets.length * 100; this.sets.push(m.snd); for (const k in m.snd.ids) A.snd[k] = m.snd.ids[k].map(([i, v, q]) => [i + at, v, q]); this.dec(); },
+  dec() { if (!SND.ctx) return; for (const s of this.sets) if (!s.dn) { s.dn = true; s.wav.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i + s.at] = b; }, () => {}); } catch (e) {} }); } },
 };
