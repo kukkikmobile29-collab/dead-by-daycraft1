@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=35">
+<link rel="stylesheet" href="kit.css?v=36">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=35', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=36', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -117,7 +117,7 @@ html #hud{--k:var(--kz,1)}.b .ic{width:calc(32px*max(1,var(--k)));height:calc(32
 @media(max-aspect-ratio:1/1){#shEv>div{max-height:100%}#evp{grid-template-columns:1fr;grid-template-rows:minmax(0,1.05fr) minmax(0,1fr)}}
 @media(max-height:430px){.evk img{width:64px}.evk b{min-height:0;height:36px}#evo p{line-height:1.2}#eva{display:none}}
 /* mori */
-#cine{position:fixed;inset:0;z-index:8;touch-action:none}#cn{position:absolute;inset:0;--c:#d42a22}#cn.k_hollow{--c:#8a45e0}#cn.k_yule_man{--c:#6fb2e6}#cn.k_outlaw{--c:#e09a35}#cn.k_frog{--c:#8fc24a}#cd{position:absolute;inset:0;background:#000;opacity:0}#hud.cn>*:not(#pause){visibility:hidden}
+#cine{position:fixed;inset:0;z-index:8;touch-action:none}#cn{position:absolute;inset:0;--c:#d42a22}#cn.k_hollow{--c:#8a45e0}#cn.k_yule_man{--c:#6fb2e6}#cn.k_outlaw{--c:#e09a35}#cn.k_frog{--c:#8fc24a}#cn.k_jester{--c:#e8e6ec}#cd{position:absolute;inset:0;background:#000;opacity:0}#hud.cn>*:not(#pause){visibility:hidden}
 .lb{position:absolute;left:0;right:0;height:max(9%,30px);background:#000}.lb:first-of-type{top:0}.lb:last-of-type{bottom:0}#cs{position:absolute;left:0;right:0;bottom:calc(max(9%,30px) + 8px);margin:0 auto;padding:0 16px;max-width:620px;text-align:center;text-wrap:balance;text-shadow:2px 2px 0 #000,-2px 0 0 #000}
 #cc{position:absolute;left:calc(16px + var(--sl));bottom:24%;padding:4px 40px 6px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,rgba(6,4,6,.86) 60%,transparent);clip-path:inset(0 100% 0 0);line-height:1.2;text-shadow:2px 2px 0 #000}#cc.on{clip-path:inset(0);transition:clip-path .28s steps(9)}#cc b{display:block;font-size:32px}#cc span{color:var(--c);font-weight:700}
 #cf{position:absolute;inset:0;opacity:0;transition:opacity .25s}#cf.red,#cf.void,#cf.frost{opacity:.42;transition:none}#cf.red{background:#a3100c}#cf.void{background:#4a1590}#cf.frost{background:#a9d5f2}
@@ -212,7 +212,7 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
 </div>
 <div id="shHow" class="sheet full hide"><div><h2>วิธีเล่น</h2><div class="scr"><div class="txt">
   <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีแดงจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า อยากย้ายหรือย่อขยายปุ่ม ให้เข้าตั้งค่าแล้วกดจัดปุ่มเอง</p>
-  <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย เซอร์ที่เคยโดนแขวนสองครั้งหรือเหลือคนสุดท้าย พอล้มแล้วกดปุ่มกะโหลกเพื่อทำโมริได้ แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ / Mire Maw กระโดดข้ามกำแพงและใช้ลิ้นเมือก คนติดเมือกโดนทับจะล้มทันที</p>
+  <h3>Killer</h3><p>ฟันเซอร์สองครั้งให้ล้ม อุ้มไปแขวนตะขอ แขวนครบสามเฟสเซอร์จะตาย เซอร์ที่เคยโดนแขวนสองครั้งหรือเหลือคนสุดท้าย พอล้มแล้วกดปุ่มกะโหลกเพื่อทำโมริได้ แต่ละตัวมีสองสกิล ดูได้ตอนเลือก Killer รอยเท้าสีส้มบอกทางที่เซอร์วิ่งไป</p><h3>สกิล Killer</h3><p>The Outlaw ยิงไกล 16 บล็อก ยิงคนเจ็บให้ล้มได้ใน 8 บล็อก บ่วงบาศโดนกระดานที่ล้มกั้นได้ / Hollow Stalker วาร์ปทะลุกำแพงบางและซุ่มหมอก / Crimson Butcher ฟาดคลื่นขวานและตีตราเลือด / SCP-4666 กระโจนกัดและวางกับดักหิมะ / Mire Maw กระโดดข้ามกำแพงและใช้ลิ้นเมือก คนติดเมือกโดนทับจะล้มทันที / Pale Jester ปาไพ่แล้วสลับที่ ทิ้งตัวปลอมไว้ และสั่นกระดิ่งหลอนให้ได้ยินหัวใจปลอม</p>
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
   <h3>สู้ครั้งสุดท้าย</h3><p>เหลือเซอร์คนเดียวเมื่อไหร่ จะเลือกได้ว่าจะซ่อนแล้วหนี หรือสู้ ถ้าสู้จะได้ดาบและดวลตัวต่อตัวในวงหมอก ฟันและกลิ้งใช้แรง ดูท่าง้างของ Killer แล้วกลิ้งตอนอาวุธกำลังจะถึงตัว ปัดได้จังหวะพอดี Killer จะเซ ตอนเสียหลักกดฟันเพื่อซ้ำหนัก เลือด Killer เหลือครึ่งหนึ่งจะคลั่ง คีย์บอร์ด คลิกซ้ายฟัน คลิกขวาฟันหนัก Space กลิ้ง F ปัด E ดื่มยา</p>
   <h3>เพิร์คและไอเทม</h3><p>ใส่เพิร์คได้ 4 ช่องแยกฝั่ง Killer กับเซอร์ กดปุ่มเพิร์คในล็อบบี้ ในด่านมีหีบ 6 ใบ เซอร์ค้นแล้วได้ไอเทมสุ่ม พกได้ทีละชิ้น แตะปุ่มไอเทมเพื่อใช้ ถ้าเห็นโทเท็มติดไฟ ให้ล้างเพื่อหยุดคำสาปของ Killer</p>
@@ -255,27 +255,27 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=35"></script>
-<script src="assets.js?v=35"></script>
-<script src="engine.js?v=35"></script>
-<script src="xmas.js?v=35"></script>
-<script src="mesh.js?v=35"></script>
-<script src="swamp.js?v=35"></script>
-<script src="outfit.js?v=35"></script>
-<script src="skins.js?v=35"></script>
-<script src="game.js?v=35"></script>
-<script src="skillfx.js?v=35"></script>
-<script src="friends.js?v=35"></script>
-<script src="music.js?v=35"></script>
-<script src="event.js?v=35"></script>
-<script src="mori.js?v=35"></script>
-<script src="perks.js?v=35"></script>
-<script src="duel.js?v=35"></script>
-<script src="net.js?v=35"></script>
-<script src="edit.js?v=35"></script>
-<script src="keys.js?v=35"></script>
-<script src="main.js?v=35"></script>
-<script src="app.js?v=35"></script>
-<script src="shui.js?v=35"></script>
+<script src="lang.js?v=36"></script>
+<script src="assets.js?v=36"></script>
+<script src="engine.js?v=36"></script>
+<script src="xmas.js?v=36"></script>
+<script src="mesh.js?v=36"></script>
+<script src="swamp.js?v=36"></script>
+<script src="outfit.js?v=36"></script>
+<script src="skins.js?v=36"></script>
+<script src="game.js?v=36"></script>
+<script src="skillfx.js?v=36"></script>
+<script src="friends.js?v=36"></script>
+<script src="music.js?v=36"></script>
+<script src="event.js?v=36"></script>
+<script src="mori.js?v=36"></script>
+<script src="perks.js?v=36"></script>
+<script src="duel.js?v=36"></script>
+<script src="net.js?v=36"></script>
+<script src="edit.js?v=36"></script>
+<script src="keys.js?v=36"></script>
+<script src="main.js?v=36"></script>
+<script src="app.js?v=36"></script>
+<script src="shui.js?v=36"></script>
 </body>
 </html>
