@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=24">
+<link rel="stylesheet" href="kit.css?v=25">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=24', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=25', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -209,25 +209,25 @@ html.wl body>*{visibility:hidden}#lgs{display:grid;grid-template-columns:repeat(
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=24"></script>
-<script src="assets.js?v=24"></script>
-<script src="engine.js?v=24"></script>
-<script src="xmas.js?v=24"></script>
-<script src="mesh.js?v=24"></script>
-<script src="swamp.js?v=24"></script>
-<script src="outfit.js?v=24"></script>
-<script src="skins.js?v=24"></script>
-<script src="game.js?v=24"></script>
-<script src="skillfx.js?v=24"></script>
-<script src="friends.js?v=24"></script>
-<script src="music.js?v=24"></script>
-<script src="event.js?v=24"></script>
-<script src="mori.js?v=24"></script>
-<script src="perks.js?v=24"></script>
-<script src="net.js?v=24"></script>
-<script src="edit.js?v=24"></script>
-<script src="main.js?v=24"></script>
-<script src="app.js?v=24"></script>
-<script src="shui.js?v=24"></script>
+<script src="lang.js?v=25"></script>
+<script src="assets.js?v=25"></script>
+<script src="engine.js?v=25"></script>
+<script src="xmas.js?v=25"></script>
+<script src="mesh.js?v=25"></script>
+<script src="swamp.js?v=25"></script>
+<script src="outfit.js?v=25"></script>
+<script src="skins.js?v=25"></script>
+<script src="game.js?v=25"></script>
+<script src="skillfx.js?v=25"></script>
+<script src="friends.js?v=25"></script>
+<script src="music.js?v=25"></script>
+<script src="event.js?v=25"></script>
+<script src="mori.js?v=25"></script>
+<script src="perks.js?v=25"></script>
+<script src="net.js?v=25"></script>
+<script src="edit.js?v=25"></script>
+<script src="main.js?v=25"></script>
+<script src="app.js?v=25"></script>
+<script src="shui.js?v=25"></script>
 </body>
 </html>
