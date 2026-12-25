@@ -249,7 +249,7 @@ const KIT = {
   suit_axe: { name: 'Crimson Butcher', ease: .945, reach: 3.1, half: .82, cd: [18, 30], s1: cleave, s2: bloodMark, step: ['step.stone', .54], n1: 'คลื่นขวาน', n2: 'ตราเลือด', d1: 'ฟาดคลื่นไกล 8 บล็อก ข้ามหน้าต่างและพังกระดาน', d2: 'ตีตราเซอร์หนึ่งคน ถ้าอยู่ใกล้จะฟันล้มในทีเดียว' },
   yule_man: { name: 'SCP-4666', ease: .98, reach: 3, half: .85, cd: [16, 23], s1: pounce, s2: frostTrap, step: ['step.bone_block', .48], n1: 'กระโจน', n2: 'กับดักหิมะ', d1: 'กระโจนไกลราว 9 บล็อก เลี้ยวได้ กัดโดนเจ็บทันที', d2: 'วางกับดักได้ 3 จุด เซอร์ที่เหยียบจะขาแข็ง' },
 };
-const MAPS_ = { farm: ['Harrow Farm', 'ไร่หิมะกับโรงนาประดับไฟ'], ironworks: ['MacMillan Estate', 'โรงเหล็กกลางพายุหิมะ'], autohaven: ['Autohaven Wreckers', 'สุสานรถกับไฟนีออนคริสต์มาส'], chapel: ['Crimson Chapel', 'วิหารโลหิตคืนคริสต์มาสอีฟ'] };
+const MAPS_ = { farm: ['Harrow Farm', 'ไร่หิมะกับโรงนาประดับไฟ'], ironworks: ['MacMillan Estate', 'โรงเหล็กกลางพายุหิมะ'], autohaven: ['Autohaven Wreckers', 'สุสานรถกับไฟนีออนคริสต์มาส'], chapel: ['Crimson Chapel', 'วิหารโลหิตคืนคริสต์มาสอีฟ'], swamp: ['Rotmire Swamp', 'หนองน้ำกับเรือกลไฟเกยตื้น'] };
 const cur = { map: null, kid: null }; // what is loaded now
 const skillA = (k, e) => k.kit.s1(k, e), skillB = (k, e) => k.kit.s2(k, e);
 function power() { if (G.powered) return; G.powered = true; for (const g of props.gens) if (!g.done) g.reg = false; onPower(); gsfx('beacon.activate', null, .9, .9); gsfx('block.bell.hit', null, .9, .7); say('ประตูทางออกมีไฟแล้ว!', 's'); }
@@ -344,10 +344,10 @@ function botKiller(k, dt) {
 const IN = { x: 0, y: 0, yaw: 0, sneak: false, walk: false }; // from this device's controls
 const wantOf = (n) => n.x || n.y ? n.yaw - Math.atan2(n.x, n.y) : null;
 function tread(a, m) { // footsteps, scratch marks and blood, worked out on every device from how far an actor moved
-  a.step += m; if (a.step <= 1.67 || Math.abs(a.y - a.gy) > .1) return; a.step = 0; a.foot = -a.foot; const n = T[V[vi(Math.floor(a.x), Math.max(0, Math.floor(a.y - .1)), Math.floor(a.z))]].name, id = /dirt|podzol|gravel|path|granite|andesite/.test(n) ? 'step.gravel' : /plank|log|wood|barrel|hay/.test(n) ? 'step.wood' : /moss|grass|mud|roots/.test(n) ? 'step.grass' : 'step.stone', q = a.killer ? 1.5 : a.sneak ? .15 : a.mv > 4 ? 1.1 : .4;
-  if (a.killer) { const w = a.kit.step; sfx(w[0], mine(a) ? null : a, w[0] === 'step.gravel' ? 1.9 : 1, w[1] * rnd(.94, 1.06) * 1.5, G.t < a.hide ? 9 : 20); return; }
-  sfx(id, mine(a) ? null : a, q * (id === 'step.gravel' ? 1.4 : id === 'step.grass' ? .35 : .6), rnd(.92, 1.06), a.killer ? 20 : 15); if (a.killer) return; const d = a.dir ?? a.a;
-  if (a.offr > G.t) return; const drip = (a.iron || has(a, 'iron_will') ? .25 : 1) * (a.mang ? 1.6 : 1); if (a.mv > 4.2 && a.hp) { const r = d + Math.PI / 2; G.scratch.push({ x: a.x + Math.sin(r) * .16 * a.foot, y: a.gy + .025, z: a.z + Math.cos(r) * .16 * a.foot, a: d, t: G.t }); } if (a.hp < 2 && Math.random() < .55 * drip) G.blood.push({ x: a.x + rnd(-.2, .2), y: a.gy + .022, z: a.z + rnd(-.2, .2), a: rnd(6), t: G.t, s: rnd(.07, .15) });
+  a.step += m; if (a.step <= 1.67 || Math.abs(a.y - a.gy) > .1) return; a.step = 0; a.foot = -a.foot; const wet = SW.wet(a); if (wet) SW.step(a); const n = T[V[vi(Math.floor(a.x), Math.max(0, Math.floor(a.y - .1)), Math.floor(a.z))]].name, id = /dirt|podzol|gravel|path|granite|andesite/.test(n) ? 'step.gravel' : /plank|log|wood|barrel|hay/.test(n) ? 'step.wood' : /moss|grass|mud|roots/.test(n) ? 'step.grass' : 'step.stone', q = a.killer ? 1.5 : a.sneak ? .15 : a.mv > 4 ? 1.1 : .4;
+  if (wet && a.killer) return; if (a.killer) { const w = a.kit.step; sfx(w[0], mine(a) ? null : a, w[0] === 'step.gravel' ? 1.9 : 1, w[1] * rnd(.94, 1.06) * 1.5, G.t < a.hide ? 9 : 20); return; }
+  if (!wet) sfx(id, mine(a) ? null : a, q * (id === 'step.gravel' ? 1.4 : id === 'step.grass' ? .35 : .6), rnd(.92, 1.06), a.killer ? 20 : 15); if (a.killer) return; const d = a.dir ?? a.a;
+  if (a.offr > G.t) return; const drip = (a.iron || has(a, 'iron_will') ? .25 : 1) * (a.mang ? 1.6 : 1); if (a.mv > 4.2 && a.hp && !wet) { const r = d + Math.PI / 2; G.scratch.push({ x: a.x + Math.sin(r) * .16 * a.foot, y: a.gy + .025, z: a.z + Math.cos(r) * .16 * a.foot, a: d, t: G.t }); } if (a.hp < 2 && !wet && Math.random() < .55 * drip) G.blood.push({ x: a.x + rnd(-.2, .2), y: a.gy + .022, z: a.z + rnd(-.2, .2), a: rnd(6), t: G.t, s: rnd(.07, .15) });
 }
 function stepActor(a, dt, want, sp) {
   const ox = a.x, oz = a.z, on = want !== null && want !== undefined, t = on ? sp : 0; a.speed = lerp(a.speed, t, Math.min(1, dt * (t > a.speed ? 14 : 18))); if (on) a.dir = want; if (a.speed > .05) moveBody(a, Math.sin(a.dir) * a.speed * dt, Math.cos(a.dir) * a.speed * dt);

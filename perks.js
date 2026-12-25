@@ -23,6 +23,7 @@ const SPOTS = {
   ironworks: { c: [[15, 1, -7], [-58, 1, -58], [52, 1, -48], [-58, 1, 54], [48, 1, 48], [-42, 1, -8]], t: [[-8, 1, 4], [-52, 1, -58], [46, 1, -48], [-58, 1, 48], [48, 1, 56], [-52, 1, 10]] },
   autohaven: { c: [[11, 1, -7], [56, 1, 56], [54, 1, -48], [-54, 1, 52], [-56, 1, -37], [4, 1, 34]], t: [[-12, 1, -7], [50, 1, 56], [48, 1, -42], [-54, 1, 46], [-48, 1, -42], [-8, 1, 42]] },
   chapel: { c: [[5, 1, -11], [56, 1, -56], [-56, 1, -56], [-56, 1, 56], [50, 1, -3], [56, 1, 56]], t: [[-5, 1, -11], [50, 1, -56], [-48, 1, -56], [-56, 1, 48], [44, 1, -3], [-54, 1, 0]] },
+  swamp: { c: [[-8, 7, 4], [-57, 5, -59], [43, 1, -57], [-46, 1, 55], [50, 1, 48], [60, 1, 4]], t: [[12, 7, 5], [-55, 1, -4], [57, 1, -57], [-58, 1, 44], [57, 1, 48], [16, 1, 48]] },
 };
 let art = null; const loadArt = () => getJS('perkart.js').then(async () => { if (art) return; const P = window.PERKART; for (const k of ['totem', 'chest']) { const [d, img] = await Promise.all([unpackModel(P[k]), loadImg(P[k].tex)]); M[k] = new Model(d); texOf[k] = tex2D(img, true, k === 'totem'); } for (const id in P.snd) A.snd[id] = P.snd[id].map(([i, v, q]) => [i + 1000, v, q]); art = P; decodeExtra(); if (state === 'menu') drawLobbyUI(); });
 function decodeExtra() { if (!SND.ctx || !art || SND.more) return; SND.more = true; art.wav.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i + 1000] = b; }, () => {}); } catch (e) {} }); }

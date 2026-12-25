@@ -36,7 +36,7 @@ const unrle = (b) => { const o = new Uint8Array(N3); let p = 0, i = 0; while (i 
 let V, AX, LB, LS, T = [], KIND = new Uint8Array(1);
 async function decodeMap(m) {
   const [zv, za] = await Promise.all([unzip(m.zv), unzip(m.za)]); NY = m.ny; N3 = NX * NY * NZ; V = unrle(zv); AX = unrle(za); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; });
-  T = m.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor') })); KIND = new Uint8Array(T.map((t) => t.k)); W = { tiles: m.tiles, corn: m.corn };
+  T = m.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor'), ghost: name.startsWith('dbd:ghost') })); KIND = new Uint8Array(T.map((t) => t.k)); W = { tiles: m.tiles, corn: m.corn };
 }
 const vi = (x, y, z) => (y * NZ + z) * NX + x;
 const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ;
@@ -94,6 +94,7 @@ function boxesOf(v, a, x, y, z, vis) { // block shapes in cell units; vis = for 
     return o;
   }
   if (k === 13 && !vis) return [[.12, 0, .12, .88, 1.5, .88]];
+  if (k === 14) return vis ? [] : [[0, 0, 0, 1, .5, 1]]; // swamp water: you stand on the bottom, half a block down
   if (!vis) return [];
   if (k === 6) return [[0, 0, 0, 1, t.trap ? .1875 : .0625, 1]];
   return [];
@@ -203,6 +204,7 @@ function meshChunk(cx, cz) {
     if (k === 5 || k === 7) { let l = k === 5 && an && W.corn.length ? W.corn[an - 1] : t.side; if (XM.map && XM.fr.has(l) && LS[vi(X, Y, Z)] > 13) l = XM.fr.get(l); const e = .03, U = [[0, 1], [1, 1], [1, 0], [0, 0]]; for (const q of [[e, e, 1 - e, 1 - e], [e, 1 - e, 1 - e, e]]) quad([[X + q[0], Y, Z + q[1]], [X + q[2], Y, Z + q[3]], [X + q[2], Y + 1, Z + q[3]], [X + q[0], Y + 1, Z + q[1]]], U, l, 1, t.glow, [0, 0, 0], true); continue; }
     if (t.ladder) { const w = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => full(X + a, Y, Z + b)) || [0, 1], x = X + .5 + w[0] * .44, z = Z + .5 + w[1] * .44, a = w[1] ? .5 : 0, b = w[0] ? .5 : 0; quad([[x - a, Y, z - b], [x + a, Y, z + b], [x + a, Y + 1, z + b], [x - a, Y + 1, z - b]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.side, .8, 0, [0, 0, 0], true); continue; }
     if (k === 9) { const a = 5 / 16, b = 11 / 16, h = 7 / 16, u0 = 0, u1 = 6 / 16, F = [[[a, b], [b, b]], [[b, b], [b, a]], [[b, a], [a, a]], [[a, a], [a, b]]]; for (const [p, q] of F) quad([[X + p[0], Y, Z + p[1]], [X + q[0], Y, Z + q[1]], [X + q[0], Y + h, Z + q[1]], [X + p[0], Y + h, Z + p[1]]], [[u0, 9 / 16], [u1, 9 / 16], [u1, 2 / 16], [u0, 2 / 16]], t.side, 1, 1, [0, 0, 0], true); quad([[X + a, Y + h, Z + b], [X + b, Y + h, Z + b], [X + b, Y + h, Z + a], [X + a, Y + h, Z + a]], [[0, 15 / 16], [u1, 15 / 16], [u1, 9 / 16], [0, 9 / 16]], t.side, 1, 1, [0, 0, 0], true); continue; }
+    if (k === 14) { quad([[X, Y + .5, Z + 1], [X + 1, Y + .5, Z + 1], [X + 1, Y + .5, Z], [X, Y + .5, Z]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.side, .62, 0, [0, 1, 0], false); if (PACK) quad([[X, Y + .94, Z + 1], [X + 1, Y + .94, Z + 1], [X + 1, Y + .94, Z], [X, Y + .94, Z]], [[0, 1], [1, 1], [1, 0], [0, 0]], t.top, 1, 0, [0, 1, 0], true); continue; }
     if (k === 10) { for (const [b, l] of [[[.06, 0, 0, .31, .25, 1], 0], [[.69, 0, 0, .94, .25, 1], 0], [[0, .19, .06, 1, .44, .31], 0], [[0, .19, .69, 1, .44, .94], 0], [[.31, 0, .02, .69, .07, .98], 1]]) box(X, Y, Z, b, l ? { ...t, side: t.top, glow: 1 } : { ...t, top: t.side, glow: 0 }, 0, false, false); continue; } // campfire logs; the flames are drawn every frame
     const two = t.bars; for (const b of boxesOf(v, an, X, Y, Z, true)) box(X, Y, Z, b, t, an, two, false);
   }
@@ -291,7 +293,7 @@ function drawModel(m, tex, o, x, y, z, a, opt = {}) { // call between beginModel
   if (opt.aura) { gl.uniform4fv(u.flat_, opt.aura); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); gl.depthFunc(gl.GREATER); gl.enable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform4f(u.flat_, 0, 0, 0, 0); }
   if (opt.auraOnly) return; gl.uniform3fv(u.lt, opt.lt || lit(x, y + 1, z)); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
 }
-const beginModels = () => { if (!PACK) { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.CULL_FACE); } XM.draw(); };
+const beginModels = () => { if (!PACK) { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.CULL_FACE); } XM.draw(); SW.draw(); };
 
 // ---- effects: footprints, blood, embers, smoke, ropes, shadows
 const FX = [], quadN = [0, 0]; let qb, qv, qd = new Float32Array(0); const SHEET = { foot: 0, spark: 1, smoke: 2, white: 3, glow: 4, shadow: 5, f0: 6, f1: 7, f2: 8, f3: 9, f4: 10, f5: 11, f6: 12, f7: 13 }; const quads = [];
@@ -304,6 +306,7 @@ function rope(x0, y0, z0, x1, y1, z1, w, c, a, sag = 0) { const n = sag ? 10 : 1
 function bill(x, y, z, s, k, c, a) { const r = cam.r, u = cam.u; pushQuad([x - (r[0] + u[0]) * s, y - (r[1] + u[1]) * s, z - (r[2] + u[2]) * s, x + (r[0] - u[0]) * s, y + (r[1] - u[1]) * s, z + (r[2] - u[2]) * s, x + (r[0] + u[0]) * s, y + (r[1] + u[1]) * s, z + (r[2] + u[2]) * s, x - (r[0] - u[0]) * s, y - (r[1] - u[1]) * s, z - (r[2] - u[2]) * s], k, c, a); }
 function decal(x, y, z, sx, sz, yaw, k, c, a) { const cs = Math.cos(yaw), sn = Math.sin(yaw), P = []; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x + cs * i * sx + sn * j * sz, y, z - sn * i * sx + cs * j * sz); pushQuad(P, k, c, a); }
 function drawFX() {
+  SW.water();
   for (const p of FX) { if (p.draw) { p.draw(p, p.t / p.life); continue; } const u = p.t / p.life, a = p.a * (u > .6 ? (1 - u) / .4 : 1); if (Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < (p.flat ? 0 : 1)) continue; if (p.flat) decal(p.x, p.y, p.z, p.s, p.s * 1.25, p.yaw, p.k, p.c, Math.min(.99, a)); else bill(p.x, p.y, p.z, p.s1 ? lerp(p.s, p.s1, u) : p.s * (1 - u * .5), p.k, p.c, Math.min(.99, a)); }
   if (PACK) { XM.fall(); const A_ = [], B_ = [], sh = !!PACK.pack.g.shw; for (let i = 0; i < quads.length; i += 4) { if (sh && quads[i + 1] === 'shadow') continue; const c = quads[i + 2]; (c[0] > 1.001 || quads[i + 1] === 'glow' || quads[i + 1][0] === 'f' ? B_ : A_).push(quads[i], quads[i + 1], c, quads[i + 3]); } quads.length = 0; for (const q of [A_, B_]) for (const v of q) quads.push(v); quadN[0] = A_.length / 4 * 6; quadN[1] = B_.length / 4 * 6; }
   const n = quads.length / 4; if (!n) { if (PACK) PACK.end([0, 0]); else XM.fall(); return; } if (!qb) { qv = gl.createVertexArray(); qb = gl.createBuffer(); gl.bindVertexArray(qv); gl.bindBuffer(gl.ARRAY_BUFFER, qb); [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 36, o); }); }
@@ -319,7 +322,7 @@ function drawQuads(w) {
 // ------------------------------------------------------------------ sound: Minecraft sounds, same ids, volumes and pitches as the pack
 const SND = { ctx: null, buf: [], vol: .8, ear: { x: 0, y: 0, z: 0, yaw: 0 } };
 function decodeSounds() { const L = window.ASSETS_WAV; if (!SND.ctx || !L || SND.done) return; SND.done = true; L.forEach((w, i) => { try { SND.ctx.decodeAudioData(bytes(w).buffer, (b) => { SND.buf[i] = b; }, () => {}); } catch (e) {} }); }
-function initSound() { if (SND.ctx) { SND.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { SND.ctx = new C(); SND.out = SND.ctx.createDynamicsCompressor(); SND.g = SND.ctx.createGain(); SND.g.gain.value = SND.vol; SND.g.connect(SND.out); SND.out.connect(SND.ctx.destination); SND.ctx.resume(); decodeSounds(); decodeExtra(); } catch (e) { SND.ctx = null; } }
+function initSound() { if (SND.ctx) { SND.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { SND.ctx = new C(); SND.out = SND.ctx.createDynamicsCompressor(); SND.g = SND.ctx.createGain(); SND.g.gain.value = SND.vol; SND.g.connect(SND.out); SND.out.connect(SND.ctx.destination); SND.ctx.resume(); decodeSounds(); decodeExtra(); SW.dec(); } catch (e) { SND.ctx = null; } }
 function sfx(id, p, vol = 1, pitch = 1, range = 16) {
   const L = A.snd[id]; if (!SND.ctx || !L || !L.length || SND.ctx.state !== 'running') return; const [i, v, q] = L[Math.random() * L.length | 0], b = SND.buf[i]; if (!b) return; let g = vol * v, pan = 0;
   if (p) { const e = SND.ear, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz), k = 1 - d / range; if (k <= 0) return; g *= k; pan = clamp((dx * -Math.cos(e.yaw) + dz * Math.sin(e.yaw)) / Math.max(d, 2), -1, 1) * .7; }
