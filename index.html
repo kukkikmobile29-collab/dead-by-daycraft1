@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=27">
+<link rel="stylesheet" href="kit.css?v=28">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=27', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=28', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -80,7 +80,7 @@ html.wl body>*{visibility:hidden}#lgs{display:grid;grid-template-columns:repeat(
 .stp{display:flex;align-items:center;gap:8px;min-height:48px}.stp>span{flex:0 0 116px}.stp .pl{flex:0 0 44px;width:44px;height:44px;font-size:24px}.stp b{min-width:56px;text-align:center}.stp small{font-size:16px;color:var(--dim)}#pg_c .tabs{margin:6px 0 4px}#pg_c .scr{display:flex;flex-direction:column;gap:2px}
 .lk{--i:var(--ilock);width:16px!important;height:16px!important;image-rendering:pixelated}
 .fme{display:flex;align-items:center;gap:8px}.fme b{flex:1;font-size:24px;color:var(--gold);user-select:text;-webkit-user-select:text;white-space:nowrap}.fme .pl{min-height:44px;padding:0 10px}#pg_f .row>.pl{flex:.55}#frm.good{color:var(--grn)}#frz:empty,#frm:empty{display:none}#frl h3{margin:6px 0 4px}#frl{display:grid;gap:4px}
-.frw{display:flex;align-items:center;gap:8px;min-height:52px;padding:2px 4px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}.frw img{width:32px;height:32px;image-rendering:pixelated}.frw>span{flex:1;min-width:0;line-height:1.2}.frw b,.frw small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frw small{font-size:16px;color:var(--dim)}.frw.on small{color:var(--grn)}.frw.off img{filter:grayscale(1) brightness(.6)}.frw .who{flex:1;min-width:0;line-height:1.2;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;min-height:44px}.fl{display:flex;flex-direction:column;gap:8px}@media(min-aspect-ratio:1/1) and (max-height:560px){#shRoom>div.wide{max-width:820px}#pg_f:not(.hide){display:grid;grid-template-columns:290px 1fr;gap:16px}#pg_f>*{min-height:0;overflow-y:auto}.fme{flex-wrap:wrap}.fme span{flex:0 0 100%}.fme b{flex:0 0 100%;font-size:28px!important;line-height:1.1}.fme .pl{flex:1}#pg_f .row{flex-wrap:nowrap}#pg_f .row>.pl{flex:.75;padding:0 4px}#fqc{width:136px!important;height:136px!important}.fl:has(#fqr:not(.hide)) .fme b,.fl:has(#fqr:not(.hide)) .fme span{display:none}#frl h3:first-child{margin-top:0}}.fst{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px}.fst .pl{min-height:44px;padding:0 6px}#fsb{display:grid;gap:4px}#fsb .pl{min-height:44px}#fsf{width:48px;height:48px}#fss{display:block;font-size:16px;font-weight:400;color:var(--dim)}#fss.on{color:var(--grn)}#fsb .bad{color:var(--red)}#fsb .dim{color:var(--dim)}#fqr{display:flex;align-items:center;gap:12px}#fqr.hide{display:none}#fqc{width:150px;height:150px;image-rendering:pixelated}#fqr p{flex:1;margin:0}#frl2{min-height:44px}
+.frw{display:flex;align-items:center;gap:8px;min-height:52px;padding:2px 4px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}.frw img{width:32px;height:32px;image-rendering:pixelated}.frw>span{flex:1;min-width:0;line-height:1.2}.frw b,.frw small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frw small{font-size:16px;color:var(--dim)}.frw.on small{color:var(--grn)}.frw.off img{filter:grayscale(1) brightness(.6)}.frw .who{flex:1;min-width:0;line-height:1.2;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;min-height:44px}#shInv>div{height:100%;max-height:560px}#ivl{display:grid;gap:4px}#ivr{display:block;font-size:16px;font-weight:400;color:var(--dim)}#shInv .row .pl{min-height:44px}#frl2{font-size:20px}.fl{display:flex;flex-direction:column;gap:8px}@media(min-aspect-ratio:1/1) and (max-height:560px){#shRoom>div.wide{max-width:820px}#pg_f:not(.hide){display:grid;grid-template-columns:290px 1fr;gap:16px}#pg_f>*{min-height:0;overflow-y:auto}.fme{flex-wrap:wrap}.fme span{flex:0 0 100%}.fme b{flex:0 0 100%;font-size:28px!important;line-height:1.1}.fme .pl{flex:1}#pg_f .row{flex-wrap:nowrap}#pg_f .row>.pl{flex:.75;padding:0 4px}#fqc{width:136px!important;height:136px!important}.fl:has(#fqr:not(.hide)) .fme b,.fl:has(#fqr:not(.hide)) .fme span{display:none}#frl h3:first-child{margin-top:0}}.fst{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px}.fst .pl{min-height:44px;padding:0 6px}#fsb{display:grid;gap:4px}#fsb .pl{min-height:44px}#fsf{width:48px;height:48px}#fss{display:block;font-size:16px;font-weight:400;color:var(--dim)}#fss.on{color:var(--grn)}#fsb .bad{color:var(--red)}#fsb .dim{color:var(--dim)}#fqr{display:flex;align-items:center;gap:12px}#fqr.hide{display:none}#fqc{width:150px;height:150px;image-rendering:pixelated}#fqr p{flex:1;margin:0}#frl2{min-height:44px}
 .frw .pl{min-height:44px;padding:0 8px}.frw .ok{color:var(--gold);font-weight:700}.frw .dim{color:var(--dim)}.frw .bad{color:var(--red)}
 #frb{position:relative}#frc{position:absolute;right:-4px;top:-6px;min-width:20px;text-align:center;line-height:20px;font-style:normal;font-weight:700;background:#2f7d33;color:#fff;padding:0 3px}#frc.new{background:#c3202a}#frc.hide{display:none}
 #shWho>div>.pl{min-height:48px}#frp{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:8px;max-width:94vw;border:16px solid;border-image:var(--sh) 8 fill/16px stretch}#frp.hide{display:none}#frp>div{line-height:1.25}#frp small{display:block;font-size:16px;color:var(--dim)}#frp .pl{min-height:44px;padding:0 12px;white-space:nowrap}
@@ -200,8 +200,9 @@ html.wl body>*{visibility:hidden}#lgs{display:grid;grid-template-columns:repeat(
   <div id="pg_r" class="pgx"><div class="row"><button class="go" id="qk">เล่นเลย</button><input type="text" id="kc" maxlength="8" placeholder="รหัสห้อง" autocomplete="off" autocapitalize="characters"><button class="pl" id="kcb">เข้าด้วยรหัส</button></div>
     <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div class="scr"><div id="rl"></div></div></div>
   <div id="pg_c" class="pgx hide"><div class="scr"><label><span>ชื่อห้อง</span><input type="text" id="kn" maxlength="22" placeholder="ไม่ใส่ก็ได้" autocomplete="off"></label><div class="tabs"><button class="pl" id="kp_pub">เปิดให้ทุกคน</button><button class="pl" id="kp_pw">มีรหัสผ่าน</button><button class="pl" id="kp_fr">เฉพาะเพื่อน</button></div><p id="kh"></p><label id="kwr" class="hide"><span>รหัสผ่าน</span><input type="text" id="kw" maxlength="16" autocomplete="off"></label><div class="stp"><span>ผู้เล่นสูงสุด</span><button class="pl" id="kxm" aria-label="ลดจำนวน">-</button><b id="kx"></b><button class="pl" id="kxp" aria-label="เพิ่มจำนวน">+</button><small>ที่เหลือเป็นบอท</small></div><p id="kir" class="warn hide">คุณอยู่ในห้องแล้ว ออกจากห้องก่อนถึงจะสร้างใหม่ได้</p></div><button class="go" id="pv">สร้างห้อง</button></div>
-  <div id="pg_f" class="pgx hide"><div class="fl"><div class="fme"><span>รหัสของคุณ</span><b id="frx"></b><button class="pl" id="fr1">คัดลอก</button><button class="pl" id="fr2">แชร์ลิงก์</button><button class="pl" id="fr4">QR</button></div><div id="fqr" class="hide"><canvas id="fqc"></canvas><p>ให้เพื่อนเปิดกล้องมือถือสแกน แล้วกดเพิ่มเพื่อน</p></div><div class="row"><input type="text" id="fri" maxlength="9000" placeholder="ใส่รหัสเพื่อน" autocomplete="off" autocapitalize="characters"><button class="pl gold" id="fr3">เพิ่มเพื่อน</button></div><p id="frm" class="hide" aria-live="polite"></p><p id="frz"></p><button class="pl gold hide" id="frl2">แชร์ลิงก์ห้องนี้</button></div><div class="scr"><div id="frl"></div></div></div></div></div>
+  <div id="pg_f" class="pgx hide"><div class="fl"><div class="fme"><span>รหัสของคุณ</span><b id="frx"></b><button class="pl" id="fr1">คัดลอก</button><button class="pl" id="fr2">แชร์ลิงก์</button><button class="pl" id="fr4">QR</button></div><div id="fqr" class="hide"><canvas id="fqc"></canvas><p>ให้เพื่อนเปิดกล้องมือถือสแกน แล้วกดเพิ่มเพื่อน</p></div><div class="row"><input type="text" id="fri" maxlength="9000" placeholder="ใส่รหัสเพื่อน" autocomplete="off" autocapitalize="characters"><button class="pl gold" id="fr3">เพิ่มเพื่อน</button></div><p id="frm" class="hide" aria-live="polite"></p><p id="frz"></p><button class="go" id="frl2">ชวนเพื่อนเข้าห้อง</button></div><div class="scr"><div id="frl"></div></div></div></div></div>
 <div id="shWho" class="sheet hide"><div style="max-width:340px"><div class="hd"><h2 style="flex:1" id="wn"></h2><button class="pl" id="wx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><button class="go" id="wf">เพิ่มเพื่อน</button><button class="pl" id="ww">โบกมือ</button><button class="pl" id="wk">เอาออกจากห้อง</button></div></div>
+<div id="shInv" class="sheet hide"><div><div class="hd"><h2 style="flex:1">ชวนเพื่อนเข้าห้อง<small id="ivr"></small></h2><button class="pl" id="ivx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><button class="go" id="iva"></button><div class="scr"><div id="ivl"></div></div><div class="row"><button class="pl" id="ivs">แชร์ลิงก์ห้องนี้</button><button class="pl" id="ivf">เพิ่มเพื่อน</button></div></div></div>
 <div id="shFr" class="sheet hide"><div style="max-width:380px"><div class="hd"><img id="fsf" class="px" alt=""><h2 style="flex:1"><span id="fsn"></span><small id="fss"></small></h2><button class="pl" id="fsx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div id="fsb"></div></div></div>
 <div id="frp" class="hide"><div><b id="frt"></b><small id="frr"></small></div><button class="pl gold" id="frj">เข้าห้อง</button><button class="pl" id="frd">ไม่ไป</button></div>
 <div id="shGl" class="sheet hide"><div><h2>ภาพหลุด</h2><p>เครื่องปิดกราฟิกของเกมชั่วคราว โหลดใหม่แล้วเล่นต่อได้เลย</p><div class="row"><button class="go" onclick="location.reload()">โหลดใหม่</button></div></div></div>
@@ -211,25 +212,25 @@ html.wl body>*{visibility:hidden}#lgs{display:grid;grid-template-columns:repeat(
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=27"></script>
-<script src="assets.js?v=27"></script>
-<script src="engine.js?v=27"></script>
-<script src="xmas.js?v=27"></script>
-<script src="mesh.js?v=27"></script>
-<script src="swamp.js?v=27"></script>
-<script src="outfit.js?v=27"></script>
-<script src="skins.js?v=27"></script>
-<script src="game.js?v=27"></script>
-<script src="skillfx.js?v=27"></script>
-<script src="friends.js?v=27"></script>
-<script src="music.js?v=27"></script>
-<script src="event.js?v=27"></script>
-<script src="mori.js?v=27"></script>
-<script src="perks.js?v=27"></script>
-<script src="net.js?v=27"></script>
-<script src="edit.js?v=27"></script>
-<script src="main.js?v=27"></script>
-<script src="app.js?v=27"></script>
-<script src="shui.js?v=27"></script>
+<script src="lang.js?v=28"></script>
+<script src="assets.js?v=28"></script>
+<script src="engine.js?v=28"></script>
+<script src="xmas.js?v=28"></script>
+<script src="mesh.js?v=28"></script>
+<script src="swamp.js?v=28"></script>
+<script src="outfit.js?v=28"></script>
+<script src="skins.js?v=28"></script>
+<script src="game.js?v=28"></script>
+<script src="skillfx.js?v=28"></script>
+<script src="friends.js?v=28"></script>
+<script src="music.js?v=28"></script>
+<script src="event.js?v=28"></script>
+<script src="mori.js?v=28"></script>
+<script src="perks.js?v=28"></script>
+<script src="net.js?v=28"></script>
+<script src="edit.js?v=28"></script>
+<script src="main.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="shui.js?v=28"></script>
 </body>
 </html>

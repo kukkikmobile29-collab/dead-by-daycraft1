@@ -158,7 +158,7 @@ const LOBBY = {
   },
   draw() { if (!NET.role) this.rooms(); drawLobbyUI(); },
   hello(id) { const c = crew.find((q) => q.id === id); if (c) wave(c); },
-  ask() { if (FR.list.length) return this.open('', 'f'); return this.invite(); }, // with friends on the list the seat opens it, otherwise the link goes out at once
+  ask() { FR.start(); FR.invSheet(); },
   async invite() { const url = NET.link(), b = $('cp'), back = () => setTimeout(() => { b.textContent = 'ชวนเพื่อน'; }, 1800); if (navigator.share) try { await navigator.share({ title: 'Dead by Daycraft', text: LANG.t('มาเล่น Dead by Daycraft ด้วยกัน กดลิงก์แล้วเข้าห้องได้เลย'), url }); return; } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); b.textContent = 'คัดลอกลิงก์แล้ว'; back(); } catch (e) { UI.note('ส่งลิงก์นี้ให้เพื่อน ' + url); } },
   // the three pages: rooms, a new room, friends
   tab: 'r', set: { priv: 'pub', rn: '', pw: '', mx: 5 },
