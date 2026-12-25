@@ -6,9 +6,11 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=23">
+<link rel="stylesheet" href="kit.css?v=24">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=23', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=24', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+{ const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
+  window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
 <style>
 :root{color-scheme:dark;--ink:#f2ead9;--dim:#b5aa9a;--gold:#ffd769;--red:#ff7a68;--grn:#b9dd84;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -70,8 +72,23 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #pks{display:flex;padding:0!important;gap:0!important}#pks img{width:40px;height:40px;image-rendering:pixelated;margin-right:-4px}#pks img.off{filter:grayscale(1) brightness(.5)}#wh{position:absolute;inset:0;background:#fff;opacity:0;z-index:3}
 .b.cd .ic{opacity:.35}#hud.sv #bI em{font-size:16px;right:22px;bottom:18px;text-shadow:2px 2px 0 #0a080a,-2px 0 0 #0a080a,0 -2px 0 #0a080a}#hud.sv #bI.cd em{font-size:24px;position:static;grid-area:1/1}#hud.sv #bI .ic{grid-area:1/1}#hud:not(.sv) #bI,#hud:not(.sv) #bP{display:none!important}#hud.ed.sv #bI,#hud.ed.sv #bP{display:grid!important;place-items:center}#bP .ic{width:100%;height:100%}#bP{background-image:none!important}#bI{background-image:var(--dp)}#bI .ic{width:40px;height:40px;image-rendering:pixelated}
 :root{--igift:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2UlEQVR4XmNgoBAwIusX4eH7D+O/+fKJKDm4IpDm10f84OaJ2myCG4JPjgndByCNJ/ecYQAZBtII0wwSA8mhAxZ0gS0NUgw+Dc8YtjBADAEBkGawWIMUhgEY/kT2BkgjCJi7mGD1GgiADUAOPGQAsxFkOzYACmi4F+54uDFcOXEBRR3M5g0TTqCIn/j0haHj3zewGEYgkgrgLlDZsQtD7xZoGAR8eIXTXJR0gO4N6y0WYI1HfRBegDkfltAo9sLAG4CSEufsOoISWCzQQAT5GxdACURSohAWiAA4h2vywKbPogAAAABJRU5ErkJggg==)}
+:root{--ilock:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmklEQVR4XmNgoBAwYtMvwsf3H5v4m0+fMNRjCIA0b9l3Aqu7fJwsMAxBMQBZM0gxMoAZis0QOAAZcOLMtf/YvIBLjonCMKTcAHgY4Ap5XAAWIyzICl4f8iPoo6M7zjAEtD2Dq8MbBqJ2m8AYH8BpALJGfIbgNADZO/i8RnE0ogQiOkC3GRSA6AAlGjdUSeENMGQAiglQVFKcDgDRdUH3MJt9IwAAAABJRU5ErkJggg==)}
+html.wl body>*{visibility:hidden}#lgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:4px;flex:1}#lgs .pl{min-height:44px;padding:0 4px}#shPause label.lg{align-items:center;min-height:0}
+/* rooms and friends */
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.tabs .pl{min-height:44px;padding:0 4px;position:relative}.tabs i{position:absolute;right:4px;top:2px;min-width:20px;background:#c3202a;color:#fff;font-style:normal;line-height:20px}.pgx{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}.pgx.hide{display:none}#shRoom>div{height:100%;max-height:520px}
+#pg_r .row>#qk{flex:1.3}#pg_r .row>#kcb{flex:.9;padding:0 6px}#kc,#fri{text-transform:uppercase}#kc::placeholder,#fri::placeholder{text-transform:none}#shRoom .row input[type=text]{height:48px;min-width:0}#pg_r h3{margin:0}#shRoom label input[type=text]{flex:1;min-width:0}.gold{color:var(--gold)!important;font-weight:700}
+.stp{display:flex;align-items:center;gap:8px;min-height:48px}.stp>span{flex:0 0 116px}.stp .pl{flex:0 0 44px;width:44px;height:44px;font-size:24px}.stp b{min-width:56px;text-align:center}.stp small{font-size:16px;color:var(--dim)}#pg_c .tabs{margin:6px 0 4px}#pg_c .scr{display:flex;flex-direction:column;gap:2px}
+.lk{--i:var(--ilock);width:16px!important;height:16px!important;image-rendering:pixelated}
+.fme{display:flex;align-items:center;gap:8px}.fme b{flex:1;font-size:24px;color:var(--gold);user-select:text;-webkit-user-select:text;white-space:nowrap}.fme .pl{min-height:44px;padding:0 10px}#pg_f .row>.pl{flex:.55}#frm.good{color:var(--grn)}#frz:empty,#frm:empty{display:none}#frl h3{margin:6px 0 4px}#frl{display:grid;gap:4px}
+.frw{display:flex;align-items:center;gap:8px;min-height:52px;padding:2px 4px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}.frw img{width:32px;height:32px;image-rendering:pixelated}.frw>span{flex:1;min-width:0;line-height:1.2}.frw b,.frw small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frw small{font-size:16px;color:var(--dim)}.frw.on small{color:var(--grn)}.frw.off img{filter:grayscale(1) brightness(.6)}.frw .pl{min-height:44px;padding:0 8px}.frw .ok{color:var(--gold);font-weight:700}.frw .dim{color:var(--dim)}.frw .bad{color:var(--red)}
+#frb{position:relative}#frc{position:absolute;right:-4px;top:-6px;min-width:20px;text-align:center;line-height:20px;font-style:normal;font-weight:700;background:#2f7d33;color:#fff;padding:0 3px}#frc.new{background:#c3202a}#frc.hide{display:none}
+#shWho>div>.pl{min-height:48px}#frp{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:8px;max-width:94vw;border:16px solid;border-image:var(--sh) 8 fill/16px stretch}#frp.hide{display:none}#frp>div{line-height:1.25}#frp small{display:block;font-size:16px;color:var(--dim)}#frp .pl{min-height:44px;padding:0 12px;white-space:nowrap}
+#rmc{display:flex;align-items:center;gap:6px;color:var(--gold)}#rmc:empty,#rmc.hide{display:none}
+@media(max-height:430px){#shRoom>div{gap:4px}.pgx{gap:4px}#shRoom h2{font-size:20px}.tabs .pl{min-height:40px}#pg_f .fme b{font-size:20px}}
+@media(min-aspect-ratio:1/1){#rm{position:fixed;left:calc(198px + var(--sl));top:calc(12px + var(--st));margin:0;max-width:calc(100vw - 460px);flex-wrap:wrap;row-gap:2px}#lt2{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pg_c .scr{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-content:start}#pg_c .scr>.tabs,#pg_c .scr>p,#kwr{grid-column:1/3}#pg_c .scr>label:first-child span{flex:0 0 auto;margin-right:8px}.stp{justify-content:flex-end;grid-row:1;grid-column:2}.stp>span{flex:0 1 auto}.stp small{display:none}#pg_c #kh{margin:2px 0}}
+@media(max-width:560px){.fme{flex-wrap:wrap}.fme span{flex:0 0 100%}#pg_r .row{flex-wrap:wrap}#pg_r .row>#qk{flex:1 1 100%}}
 /* the gift event */
-#evb{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 4px;margin-top:4px;color:var(--gold);font-weight:700}#evb .ic,#evc2 .ic,.evk .ic,#evh .ic,#evr .ic{--i:var(--igift);image-rendering:pixelated}#evb.can:after{content:"แลกได้";color:#0c090b;background:var(--gold);padding:0 6px;font-weight:700}
+#evb{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 4px;margin-top:4px;color:var(--gold);font-weight:700}#evb .ic,#evc2 .ic,.evk .ic,#evh .ic,#evr .ic{--i:var(--igift);image-rendering:pixelated}#evb.can:after{content:var(--tready,"แลกได้");color:#0c090b;background:var(--gold);padding:0 6px;font-weight:700}
 #evh{padding:0 6px 0 2px!important}#evh .ic{width:24px;height:24px}#hud.in #evh{visibility:hidden}
 #evr{display:flex;align-items:center;gap:10px;margin-top:8px;padding:2px 4px 2px 6px;border:4px solid;border-image:var(--slot) 2/4px;background:var(--slotb) 0 0/128px 64px}#evr.hide{display:none}#evr div{flex:1;line-height:1.3}#evr b{color:var(--gold);font-size:24px}#evr small{display:block;font-size:16px;color:var(--dim)}#evr button{min-height:44px;padding:0 12px;color:var(--gold);font-weight:700}
 #shEv>div{max-width:860px;height:100%;max-height:560px}#evc2{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:700;color:var(--gold);padding-right:4px}
@@ -124,8 +141,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <canvas id="gl"></canvas>
 <main id="menu" class="hide">
   <div id="tags"></div>
-  <div id="tl"><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span></div><button class="pl" id="evb"><i class="ic"></i><span>กิจกรรม <span id="evn">0</span></span></button><button class="pl hide" id="dl"><i class="ic" style="--i:var(--idown)"></i>ดาวน์โหลดเกม</button></div>
-  <div id="tr"><button id="me" class="pl"><img id="mf" class="px" alt=""><span><b id="mn"></b><span>สกิน</span></span></button><button id="how" class="pl ib" aria-label="วิธีเล่น"><i class="ic" style="--i:var(--iquest)"></i></button><button id="cfg" class="pl ib" aria-label="ตั้งค่า"><i class="ic" style="--i:var(--igear)"></i></button></div>
+  <div id="tl"><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span><button class="pl hide" id="rmc"></button></div><button class="pl" id="evb"><i class="ic"></i><span>กิจกรรม <span id="evn">0</span></span></button><button class="pl hide" id="dl"><i class="ic" style="--i:var(--idown)"></i>ดาวน์โหลดเกม</button></div>
+  <div id="tr"><button id="me" class="pl"><img id="mf" class="px" alt=""><span><b id="mn"></b><span>สกิน</span></span></button><button id="frb" class="pl ib" aria-label="เพื่อน"><i class="ic" style="--i:var(--iperson)"></i><i id="frc" class="hide"></i></button><button id="how" class="pl ib" aria-label="วิธีเล่น"><i class="ic" style="--i:var(--iquest)"></i></button><button id="cfg" class="pl ib" aria-label="ตั้งค่า"><i class="ic" style="--i:var(--igear)"></i></button></div>
   <p id="mnote" class="hide" role="alert"></p>
   <div id="dock">
     <div id="role" role="group" aria-label="เลือกฝั่ง"><button class="pl" id="rk"><i class="ic" style="--i:var(--sword)"></i>Killer</button><button class="pl s" id="rs"><i class="ic" style="--i:var(--iperson)"></i>เซอร์</button></div>
@@ -159,15 +176,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h3>เซอร์</h3><p>ปั่นไฟให้ครบ 5 เครื่อง เปิดประตูแล้ววิ่งออก โดนไล่ให้พับกระดานใส่หรือปีนหน้าต่าง หัวใจเต้นแรงแปลว่านักล่าอยู่ใกล้ ช่วยเพื่อนลงตะขอก่อนหมดเวลา</p>
   <h3>เพิร์คและไอเทม</h3><p>ใส่เพิร์คได้ 4 ช่องแยกฝั่ง Killer กับเซอร์ กดปุ่มเพิร์คในล็อบบี้ ในด่านมีหีบ 6 ใบ เซอร์ค้นแล้วได้ไอเทมสุ่ม พกได้ทีละชิ้น แตะปุ่มไอเทมเพื่อใช้ ถ้าเห็นโทเท็มติดไฟ ให้ล้างเพื่อหยุดคำสาปของ Killer</p>
   <h3>สกิน</h3><p>แตะรูปหน้าของคุณมุมขวาบน แล้วเลือกไฟล์สกิน Minecraft จากเครื่อง ใช้ได้ตั้งแต่ 64×64 ถึง 512×512 ทั้งแขนปกติและแขนเรียว ใส่ตอนเล่นเป็นเซอร์ และเพื่อนในห้องเห็นด้วย</p>
-  <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง ถ้าอยากเล่นกับเพื่อนให้กดชวนเพื่อนแล้วส่งลิงก์ เพื่อนแตะลิงก์ก็เข้าห้องทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
+  <h3>เล่นออนไลน์</h3><p>กดเล่นออนไลน์แล้วกดเล่นเลย ระบบหาห้องให้เอง หรือสร้างห้องเองแล้วตั้งรหัสผ่านและจำนวนคนได้ เพิ่มเพื่อนด้วยรหัส 8 ตัวแล้วกดชวนเข้าห้องได้ทันที เล่นได้สูงสุด 5 คน เจ้าของห้องต้องเปิดหน้าเกมค้างไว้ตลอดแมตช์</p>
   <h3>คริสต์มาส</h3><p>Killer ทุกตัวมีชุดคริสต์มาสและชุดน้ำแข็ง แตะรูป Killer ในล็อบบี้แล้วเลือกชุดได้ เอฟเฟคสกิลเปลี่ยนตามชุด เซอร์เลือกหมวกหรือผ้าพันคอได้ในหน้าสกิน ทั้งหมดเป็นแค่หน้าตา พลังเท่าเดิม ระวังตุ๊กตาหิมะกับต้นคริสต์มาสขวางทาง</p>
   <h3>Shader</h3><p>ใช้ shader pack ของ Minecraft Java ได้ เข้าตั้งค่า กด Shader แล้วเลือกไฟล์ .zip เห็นเฉพาะเครื่องของคุณ ถ้ากระตุกให้ลดความคมหรือระดับกราฟิก</p>
   <h3>คีย์บอร์ด</h3><p>WASD เดิน เมาส์หันกล้อง คลิกซ้ายฟัน คลิกขวาหรือ Q สกิล 1 E สกิล 2 (เซอร์ Q ไอเทม E Dead Hard) R โมริ Space ทำสิ่งตรงหน้าและกดเข็ม Shift ย่อ Esc หยุด</p>
   </div><div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
-<div id="shPause" class="sheet hide"><div><h2 id="pz"></h2>
+<div id="shPause" class="sheet hide"><div><h2 id="pz"></h2><div class="scr">
+  <h3>ภาษา</h3><div id="lgs"></div>
   <label><span>ความไวกล้อง</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label><span>เสียง</span><input type="range" id="vol" min="0" max="1" step="0.05"></label><label><span>เพลง</span><input type="range" id="mus" min="0" max="1" step="0.05"></label>
   <div class="row"><button class="pl" id="lay">จัดปุ่มเอง</button><button class="pl" id="shb"></button></div>
-  <button class="pl" id="fpb"></button><button class="pl" id="oth"></button><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p>
+  <button class="pl" id="fpb"></button><button class="pl" id="oth"></button><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p></div>
   <div class="row"><button class="go" id="res"></button><button class="pl" id="quit">ออกไปล็อบบี้</button></div></div></div>
 <div id="shShd" class="sheet hide"><div><div class="hd"><h2 style="flex:1">Shader จาก Minecraft Java</h2><button class="pl" id="shx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr">
   <p id="shn" aria-live="polite"></p><div id="shl"></div><button class="go" id="sha">เพิ่มไฟล์ shader (.zip)</button>
@@ -175,9 +193,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h3>หา shader ได้ที่ไหน</h3><p>โหลด .zip จาก modrinth.com/shaders หรือ CurseForge แล้วเพิ่มได้เลย ไม่ต้องแตกไฟล์ ตัวที่ลองแล้วใช้ได้คือ Complementary, MakeUp Ultra Fast, Super Duper Vanilla และ Photon มือถือให้เริ่มจาก MakeUp ตัวที่บังคับใช้ compute shader จะเปิดในเบราว์เซอร์ไม่ได้</p></div></div></div>
 <input type="file" id="shf" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" class="hide">
 <div id="shEnd" class="sheet hide"><div><h2 id="et"></h2><p id="ed"></p><div class="scr"><div class="nums" id="en"></div><div id="evr" class="hide"><i class="ic"></i><div><b id="evq"></b> <span id="evs"></span><small id="evx"></small></div><button class="pl" id="evy">แลกของ</button></div><div id="er"></div></div><div class="row"><button class="go" id="again"></button><button class="pl" id="back"></button></div></div></div>
-<div id="shRoom" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เล่นออนไลน์</h2><button class="pl" id="lx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><p id="ln" class="warn hide" role="alert"></p>
-  <div class="row"><button class="go" id="qk">เล่นเลย</button><button class="pl" id="pv">เปิดห้องเฉพาะเพื่อน</button></div>
-  <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div class="scr"><div id="rl"></div></div></div></div>
+<div id="shRoom" class="sheet hide"><div><div class="hd"><h2 style="flex:1">เล่นออนไลน์</h2><button class="pl" id="lx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div>
+  <div class="tabs"><button class="pl" id="tb_r">ห้อง</button><button class="pl" id="tb_c">สร้างห้อง</button><button class="pl" id="tb_f">เพื่อน<i id="tbq" class="hide"></i></button></div><p id="ln" class="warn hide" role="alert"></p>
+  <div id="pwb" class="row hide"><input type="text" id="pwi" maxlength="16" placeholder="รหัสผ่านห้อง" autocomplete="off"><button class="pl" id="pwo">เข้า</button><button class="pl" id="pwx">ยกเลิก</button></div>
+  <div id="pg_r" class="pgx"><div class="row"><button class="go" id="qk">เล่นเลย</button><input type="text" id="kc" maxlength="8" placeholder="รหัสห้อง" autocomplete="off" autocapitalize="characters"><button class="pl" id="kcb">เข้าด้วยรหัส</button></div>
+    <h3>ห้องที่เปิดอยู่</h3><p id="lw" aria-live="polite"></p><div class="scr"><div id="rl"></div></div></div>
+  <div id="pg_c" class="pgx hide"><div class="scr"><label><span>ชื่อห้อง</span><input type="text" id="kn" maxlength="22" placeholder="ไม่ใส่ก็ได้" autocomplete="off"></label><div class="tabs"><button class="pl" id="kp_pub">เปิดให้ทุกคน</button><button class="pl" id="kp_pw">มีรหัสผ่าน</button><button class="pl" id="kp_fr">เฉพาะเพื่อน</button></div><p id="kh"></p><label id="kwr" class="hide"><span>รหัสผ่าน</span><input type="text" id="kw" maxlength="16" autocomplete="off"></label><div class="stp"><span>ผู้เล่นสูงสุด</span><button class="pl" id="kxm" aria-label="ลดจำนวน">-</button><b id="kx"></b><button class="pl" id="kxp" aria-label="เพิ่มจำนวน">+</button><small>ที่เหลือเป็นบอท</small></div><p id="kir" class="warn hide">คุณอยู่ในห้องแล้ว ออกจากห้องก่อนถึงจะสร้างใหม่ได้</p></div><button class="go" id="pv">สร้างห้อง</button></div>
+  <div id="pg_f" class="pgx hide"><div class="fme"><span>รหัสของคุณ</span><b id="frx"></b><button class="pl" id="fr1">คัดลอก</button><button class="pl" id="fr2">แชร์ลิงก์</button></div><div class="row"><input type="text" id="fri" maxlength="80" placeholder="ใส่รหัสเพื่อน" autocomplete="off" autocapitalize="characters"><button class="pl gold" id="fr3">เพิ่มเพื่อน</button></div><p id="frm" class="hide" aria-live="polite"></p><p id="frz"></p><div class="scr"><div id="frl"></div></div></div></div></div>
+<div id="shWho" class="sheet hide"><div style="max-width:340px"><div class="hd"><h2 style="flex:1" id="wn"></h2><button class="pl" id="wx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><button class="go" id="wf">เพิ่มเพื่อน</button><button class="pl" id="ww">โบกมือ</button><button class="pl" id="wk">เอาออกจากห้อง</button></div></div>
+<div id="frp" class="hide"><div><b id="frt"></b><small id="frr"></small></div><button class="pl gold" id="frj">เข้าห้อง</button><button class="pl" id="frd">ไม่ไป</button></div>
 <div id="shGl" class="sheet hide"><div><h2>ภาพหลุด</h2><p>เครื่องปิดกราฟิกของเกมชั่วคราว โหลดใหม่แล้วเล่นต่อได้เลย</p><div class="row"><button class="go" onclick="location.reload()">โหลดใหม่</button></div></div></div>
 <div id="shEv" class="sheet hide"><div><div class="hd"><h2>ของขวัญในม่านหมอก</h2><span id="evt2">เก็บในแมตช์ แลกโมเดลฟรี</span><span id="evc2"><i class="ic"></i><span id="evc"></span></span><button class="pl" id="eve" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div id="evp"><div id="evo"><div id="evi"><div id="evv" role="img" aria-label="ภาพหมุนของโมเดล"></div></div><b id="evm"></b><p id="evd"></p><p id="eva"></p><div class="row"><button class="go" id="evz"></button><a class="go hide" id="evl">โหลดโมเดล</a><button class="pl hide" id="evw"></button></div></div><div class="scr"><div id="evg"></div><p id="evu">ทุกแมตช์มีของขวัญ 8 กล่องซ่อนอยู่ มองหาลำแสง เก็บครบได้เพิ่ม 4 ชนะได้เพิ่ม 3 ออกกลางคันจะไม่ได้ของ แลกแล้วได้ไฟล์ .bbmodel สำหรับ Blockbench และใส่ในเกมได้</p></div></div></div></div>
 <div id="shGet" class="sheet hide"><div><div class="hd"><h2 style="flex:1">ดาวน์โหลดเกม</h2><button class="pl" id="gx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><div class="scr"><p id="gp"></p><p id="gw" class="warn hide">หน้านี้เปิดอยู่ในแอปอื่น เปิดลิงก์ใน Chrome หรือ Safari ก่อนแล้วค่อยติดตั้ง</p><ol id="gli"></ol><p id="gt2" class="hide">หรือโหลดไฟล์ ZIP แตกไฟล์แล้วเปิด index.html ก็เล่นได้</p><p id="gs" aria-live="polite"></p></div><div class="row"><button class="go hide" id="gb">ติดตั้งเกม</button><a class="pl hide" id="gz" rel="noopener">ไฟล์ ZIP สำหรับคอม</a></div></div></div>
@@ -185,23 +209,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="assets.js?v=23"></script>
-<script src="engine.js?v=23"></script>
-<script src="xmas.js?v=23"></script>
-<script src="mesh.js?v=23"></script>
-<script src="swamp.js?v=23"></script>
-<script src="outfit.js?v=23"></script>
-<script src="skins.js?v=23"></script>
-<script src="game.js?v=23"></script>
-<script src="skillfx.js?v=23"></script>
-<script src="music.js?v=23"></script>
-<script src="event.js?v=23"></script>
-<script src="mori.js?v=23"></script>
-<script src="perks.js?v=23"></script>
-<script src="net.js?v=23"></script>
-<script src="edit.js?v=23"></script>
-<script src="main.js?v=23"></script>
-<script src="app.js?v=23"></script>
-<script src="shui.js?v=23"></script>
+<script src="lang.js?v=24"></script>
+<script src="assets.js?v=24"></script>
+<script src="engine.js?v=24"></script>
+<script src="xmas.js?v=24"></script>
+<script src="mesh.js?v=24"></script>
+<script src="swamp.js?v=24"></script>
+<script src="outfit.js?v=24"></script>
+<script src="skins.js?v=24"></script>
+<script src="game.js?v=24"></script>
+<script src="skillfx.js?v=24"></script>
+<script src="friends.js?v=24"></script>
+<script src="music.js?v=24"></script>
+<script src="event.js?v=24"></script>
+<script src="mori.js?v=24"></script>
+<script src="perks.js?v=24"></script>
+<script src="net.js?v=24"></script>
+<script src="edit.js?v=24"></script>
+<script src="main.js?v=24"></script>
+<script src="app.js?v=24"></script>
+<script src="shui.js?v=24"></script>
 </body>
 </html>
