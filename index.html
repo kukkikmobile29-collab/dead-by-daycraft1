@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Daycraft">
-<link rel="stylesheet" href="kit.css?v=41">
+<link rel="stylesheet" href="kit.css?v=42">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=41', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=42', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach', 'reaper']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -117,7 +117,7 @@ html #hud{--k:var(--kz,1)}.b .ic{width:calc(32px*max(1,var(--k)));height:calc(32
 @media(max-aspect-ratio:1/1){#shEv>div{max-height:100%}#evp{grid-template-columns:1fr;grid-template-rows:minmax(0,1.05fr) minmax(0,1fr)}}
 @media(max-height:430px){.evk img{width:64px}.evk b{min-height:0;height:36px}#evo p{line-height:1.2}#eva{display:none}}
 /* mori */
-#cine{position:fixed;inset:0;z-index:8;touch-action:none}#cn{position:absolute;inset:0;--c:#d42a22}#cn.k_hollow{--c:#8a45e0}#cn.k_yule_man{--c:#6fb2e6}#cn.k_outlaw{--c:#e09a35}#cn.k_frog{--c:#8fc24a}#cn.k_jester{--c:#e8e6ec}#cn.k_roach{--c:#c9743a}#cd{position:absolute;inset:0;background:#000;opacity:0}#hud.cn>*:not(#pause){visibility:hidden}
+#cine{position:fixed;inset:0;z-index:8;touch-action:none}#cn{position:absolute;inset:0;--c:#d42a22}#cn.k_hollow{--c:#8a45e0}#cn.k_yule_man{--c:#6fb2e6}#cn.k_outlaw{--c:#e09a35}#cn.k_frog{--c:#8fc24a}#cn.k_jester{--c:#e8e6ec}#cn.k_roach{--c:#c9743a}#cn.k_reaper{--c:#5fd9dc}#cd{position:absolute;inset:0;background:#000;opacity:0}#hud.cn>*:not(#pause){visibility:hidden}
 .lb{position:absolute;left:0;right:0;height:max(9%,30px);background:#000}.lb:first-of-type{top:0}.lb:last-of-type{bottom:0}#cs{position:absolute;left:0;right:0;bottom:calc(max(9%,30px) + 8px);margin:0 auto;padding:0 16px;max-width:620px;text-align:center;text-wrap:balance;text-shadow:2px 2px 0 #000,-2px 0 0 #000}
 #cc{position:absolute;left:calc(16px + var(--sl));bottom:24%;padding:4px 40px 6px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,rgba(6,4,6,.86) 60%,transparent);clip-path:inset(0 100% 0 0);line-height:1.2;text-shadow:2px 2px 0 #000}#cc.on{clip-path:inset(0);transition:clip-path .28s steps(9)}#cc b{display:block;font-size:32px}#cc span{color:var(--c);font-weight:700}
 #cf{position:absolute;inset:0;opacity:0;transition:opacity .25s}#cf.red,#cf.void,#cf.frost{opacity:.42;transition:none}#cf.red{background:#a3100c}#cf.void{background:#4a1590}#cf.frost{background:#a9d5f2}
@@ -151,7 +151,7 @@ html #hud{--k:var(--kz,1)}.b .ic{width:calc(32px*max(1,var(--k)));height:calc(32
 kbd{font:inherit;color:var(--ink);background:#2b262c;box-shadow:0 0 0 2px #0a080a,inset 0 -2px 0 #141116;padding:0 6px;line-height:1.3}
 #kbn{margin:4px 0}#kbl{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}#kbl>div:only-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.kr{display:flex;align-items:center;gap:8px;min-height:52px}.kr>span{flex:1;min-width:0}.kr .pl{flex:none;width:112px;min-height:44px;padding:0 2px;white-space:nowrap;overflow:hidden}.kr.t .pl{width:92px}.kr .wd{width:232px}.kr .no{color:var(--dim)}.kr .w{border-image-source:var(--on);background-image:var(--onb);color:#fff}html.T #kbl,html.T #kbl>div:only-child{grid-template-columns:1fr}html.T .kr .pl{width:88px}html.T .kr.t .pl{width:72px}html.T .kr .wd{width:184px}
 html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:17%;transform:translateX(-50%);font-size:calc(14px*max(1,var(--k)));line-height:1.15;color:var(--ink);background:#0a080a;padding:0 3px}html.kb .b[data-k] .ic{transform:translateY(-14%)}html.kb #bU[data-k]:after{content:attr(data-k);margin-left:10px;padding:0 7px;font-size:18px;background:#0a080a;color:var(--gold)}#hud.ed .b:after,#hud.ed #bU:after{display:none}
-#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12vh;text-align:center;pointer-events:none;background:linear-gradient(transparent 60%,rgba(6,4,6,.8))}#intro b{font-size:clamp(40px,8vw,64px);line-height:1.1;text-shadow:4px 4px 0 #5a0a0d}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12vh;text-align:center;pointer-events:none;background:linear-gradient(transparent 60%,rgba(6,4,6,.8))}#il{max-width:min(92vw,560px);color:#9fe9ea;margin:2px 0 6px}#il:empty{display:none}.lore{padding:2px 12px 8px;color:#a9c9ca;line-height:1.5}#intro b{font-size:clamp(40px,8vw,64px);line-height:1.1;text-shadow:4px 4px 0 #5a0a0d}
 #load{position:fixed;inset:0;background:#0c090b;z-index:20}#lp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62;-webkit-mask:linear-gradient(#000 40%,transparent 92%);mask:linear-gradient(#000 40%,transparent 92%)}#load>.logo{position:absolute;left:50%;top:44%;transform:translate(-50%,-60%)}#lb2{position:absolute;left:calc(20px + var(--sl));right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));text-shadow:2px 2px 0 #000}#lm{display:block;font-size:32px;line-height:1.3}
 .T #cards{width:146px}.T #log{top:calc(214px + var(--st));width:calc(84vw/var(--z))}.T #prog{bottom:calc(250px + var(--sb));width:calc(70vw/var(--z))}.T #keys{display:none}.T #ob{display:grid}
 @media(max-height:430px){#prog{bottom:calc(64px + var(--sb))}#side{gap:4px}}
@@ -209,7 +209,7 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
   <div id="du" class="hide"><div id="dtp"><div id="dkb" style="order:2"><b id="dkn"></b><div class="db"><i id="dkl"></i><i id="dkh"></i></div><div class="db s"><i id="dkp"></i></div></div><div id="dsb"><b id="dsn"></b><div class="db"><i id="dsl"></i><i id="dsh"></i></div><div class="db s"><i id="dss"></i></div></div></div><div id="dfx"></div><div id="dw"></div>
     <button class="b" id="dA" aria-label="โจมตี"><i class="ic" style="--i:var(--sword)"></i></button><button class="b" id="dH" aria-label="ฟันหนัก"><i class="ic"></i></button><button class="b" id="dR" aria-label="กลิ้งหลบ"><i class="ic"></i></button><button class="b" id="dP" aria-label="ปัด"><i class="ic"></i></button><button class="b" id="dF" aria-label="ดื่มยา"><i class="ic"></i><em id="dfn"></em></button><button class="b" id="d1" aria-label="ท่าพิเศษ 1"><i class="ic" style="--i:var(--iskull)"></i><em></em></button><button class="b" id="d2" aria-label="ท่าพิเศษ 2"><i class="ic" style="--i:var(--iskull)"></i><em></em></button><button class="b" id="dD" aria-label="ก้าวหลบ"><i class="ic"></i></button></div>
   <div id="dt"></div>
-  <div id="intro" class="hide"><b id="it"></b><span id="is"></span></div>
+  <div id="intro" class="hide"><b id="it"></b><span id="il"></span><span id="is"></span></div>
 </div>
 <div id="shHow" class="sheet full hide"><div><h2>วิธีเล่น</h2><div class="scr"><div class="txt">
   <h3>ปุ่มบนมือถือ</h3><p>ลากฝั่งซ้ายเพื่อเดิน ลากฝั่งขวาเพื่อหันกล้อง ปุ่มสีแดงจะขึ้นเมื่อมีสิ่งที่ทำได้ตรงหน้า เล่นแนวนอนจะเห็นกว้างกว่า อยากย้ายหรือย่อขยายปุ่ม ให้เข้าตั้งค่าแล้วกดจัดปุ่มเอง</p>
@@ -258,29 +258,29 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
 <div id="cine" class="hide"><div id="cn"><div id="cf"></div><i class="lb"></i><i class="lb"></i><div id="cc"><b>Memento Mori</b><span id="ct"></span></div><p id="cs"></p></div><div id="cd"></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Dead by Daycraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=41"></script>
-<script src="assets.js?v=41"></script>
-<script src="engine.js?v=41"></script>
-<script src="xmas.js?v=41"></script>
-<script src="mesh.js?v=41"></script>
-<script src="swamp.js?v=41"></script>
-<script src="outfit.js?v=41"></script>
-<script src="skins.js?v=41"></script>
-<script src="game.js?v=41"></script>
-<script src="skillfx.js?v=41"></script>
-<script src="friends.js?v=41"></script>
-<script src="music.js?v=41"></script>
-<script src="event.js?v=41"></script>
-<script src="mori.js?v=41"></script>
-<script src="perks.js?v=41"></script>
-<script src="duel.js?v=41"></script>
-<script src="net.js?v=41"></script>
-<script src="edit.js?v=41"></script>
-<script src="keys.js?v=41"></script>
-<script src="main.js?v=41"></script>
-<script src="battle.js?v=41"></script>
-<script src="hide.js?v=41"></script>
-<script src="app.js?v=41"></script>
-<script src="shui.js?v=41"></script>
+<script src="lang.js?v=42"></script>
+<script src="assets.js?v=42"></script>
+<script src="engine.js?v=42"></script>
+<script src="xmas.js?v=42"></script>
+<script src="mesh.js?v=42"></script>
+<script src="swamp.js?v=42"></script>
+<script src="outfit.js?v=42"></script>
+<script src="skins.js?v=42"></script>
+<script src="game.js?v=42"></script>
+<script src="skillfx.js?v=42"></script>
+<script src="friends.js?v=42"></script>
+<script src="music.js?v=42"></script>
+<script src="event.js?v=42"></script>
+<script src="mori.js?v=42"></script>
+<script src="perks.js?v=42"></script>
+<script src="duel.js?v=42"></script>
+<script src="net.js?v=42"></script>
+<script src="edit.js?v=42"></script>
+<script src="keys.js?v=42"></script>
+<script src="main.js?v=42"></script>
+<script src="battle.js?v=42"></script>
+<script src="hide.js?v=42"></script>
+<script src="app.js?v=42"></script>
+<script src="shui.js?v=42"></script>
 </body>
 </html>
