@@ -86,7 +86,7 @@ const NET = {
   finish() { if (this.role === 'host') { this.snap(true); for (const c of this.conns.values()) this.raw(c, { t: 'end', w: G.won || 0, T: G.t, st: G.stats, s: G.surv.map((s) => [s.mode, s.st]) }); } },
   // ---- host receives
   fromClient(id, d) {
-    if (d.t === 'rd') { const p = this.players.find((q) => q.id === id); if (p && state !== 'play') this.ready(p, !!d.v); return; } if (d.t === 'qm') return this.chat(id, d.i);
+    if (d.t === 'rd') { const p = this.players.find((q) => q.id === id); if (p && state !== 'play') this.ready(p, !!d.v); return; } if (d.t === 'qm') return this.chat(id, d.i); if (d.t === 'fw') return FW.recv(d, id);
     if (d.t === 'fc') { const p = this.players.find((q) => q.id === id); if (p) { p.fc = FCODE.test(d.c) ? d.c : ''; this.lobby(); } return; }
     if (d.t === 'fr') { const c = this.conns.get(id), now = performance.now(); if (!c || c.frT > now) return; c.frT = now + 2000; if (d.to === 0) FR.ask(d.c, d); else this.raw(this.conns.get(d.to), { t: 'fr', c: d.c, n: d.n, k: d.k, f: FR.face(d.f) }); return; }
     if (d.t === 'sq') return SKIN.ok(d.key) && SKIN.send(this.conns.get(id), d.key); if (d.t === 'sp') { SKIN.piece(d).then((k) => { if (k) this.skinIn(k.key); }); return; }
@@ -103,7 +103,7 @@ const NET = {
   },
   // ---- client receives
   fromHost(d) {
-    if (d.t === 'qm') return LOBBY.said(d.id, d.i); if (d.t === 'fr') return FR.ask(d.c, d); if (d.t === 'sq') return d.key === PREF.skin && SKIN.send(this.up, d.key); if (d.t === 'sp') { SKIN.piece(d).then((k) => { if (k) this.skinIn(k.key); }); return; } if (d.t === 'sr') { this.want(d.key); return; }
+    if (d.t === 'qm') return LOBBY.said(d.id, d.i); if (d.t === 'fw') return FW.recv(d); if (d.t === 'fr') return FR.ask(d.c, d); if (d.t === 'sq') return d.key === PREF.skin && SKIN.send(this.up, d.key); if (d.t === 'sp') { SKIN.piece(d).then((k) => { if (k) this.skinIn(k.key); }); return; } if (d.t === 'sr') { this.want(d.key); return; }
     if (d.t === 'room') { this.me = d.me; this.players = (d.list || []).slice(0, 5).map(([id, name, side, skin, acc, fc, rd]) => ({ id, rd: !!rd, fc: FCODE.test(fc) ? fc : '', name: cleanName(name), side, acc: OUTFIT.okA(acc), skin: SKIN.ok(skin) ? skin : 'b' + id % 4 })); for (const p of this.players) if (p.id !== this.me) SKIN.need(p.skin, this.up); this.level = d.level; this.nb = clamp(d.nb ?? 4, 0, 4); if (/^[a-z0-9]{4}$/.test(d.k)) this.key = d.k; this.rn = cleanRoom(d.rn); this.mx = clamp(d.mx | 0 || 5, 2, 5); this.lock = !!d.lk; this.map = MAPS_[d.map] ? d.map : 'random'; this.kid = KIT[d.kid] ? d.kid : 'random'; this.ks = OUTFIT.ok(d.ks); LOBBY.draw(); FR.seen(this.players); }
     else if (d.t === 'load' && MAPS_[d.map] && KIT[d.kid]) { endPreview(); if (state !== 'menu') toMenu(true); side(null); ready(d.map, d.kid).then((ok) => { if (ok && this.role === 'client') { this.act({ t: 'rdy', no: d.no }); overlay('รอเพื่อนโหลดด่าน'); clearTimeout(this.ovT); this.ovT = setTimeout(() => { overlay(''); home(); }, 15000); } }); }
     else if (d.t === 'go' && MAPS_[d.map] && KIT[d.kid]) { clearTimeout(this.ovT); const human = {}; for (const i of d.humans) human[i] = 'L'; const names = {}; for (const i in d.names) names[i] = cleanName(d.names[i]); this.buf = []; this.off = null; const no = this.going = Math.random(); if (state !== 'menu') toMenu(true); const skins = [0, 1, 2, 3].map((i) => d.skins && SKIN.ok(d.skins[i]) ? d.skins[i] : 'b' + i); skins.forEach((k) => SKIN.need(k, this.up));

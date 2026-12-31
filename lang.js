@@ -9,7 +9,7 @@
     use(d) {
       D = d; cache = new Map(); P = []; F = null;
       if (d) { const f = []; for (const k in d) if (/\{\d\}/.test(k)) { const o = [], r = k.split(/(\{\d\})/).map((x) => /^\{\d\}$/.test(x) ? (o.push(+x[1]), '(.+?)') : esc(x)).join(''); P.push({ r: new RegExp('^' + r + '$', 's'), o, v: d[k], n: k.length }); } else f.push(k); P.sort((a, b) => b.n - a.n); F = new RegExp(`(?<!${B})(?:${f.sort((a, b) => b.length - a.length).map(esc).join('|')})(?!${B})`, 'g'); }
-      document.documentElement.lang = this.l; document.documentElement.classList.remove('wl'); document.documentElement.style.setProperty('--tready', JSON.stringify(this.t('แลกได้'))); this.all();
+      document.documentElement.lang = this.l; document.documentElement.classList.remove('wl'); document.documentElement.style.setProperty('--tready', JSON.stringify(this.t('รับได้'))); this.all();
     },
     t(s) { // one text
       if (!D || !TH.test(s)) return s; let r = cache.get(s); if (r !== undefined) return r; const a = /^\s*/.exec(s)[0], z = /\s*$/.exec(s)[0]; r = a + this.in(s.trim().replace(/\s+/g, ' ')) + z; if (cache.size > 3000) cache.clear(); cache.set(s, r); return r; },

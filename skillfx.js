@@ -2,8 +2,8 @@
 'use strict';
 const XFX = {
   C: { outlaw: [[1.35, .82, .42], [1.10, .52, .22]], hollow: [[1.02, .46, 1.30], [.30, .16, .42]], suit_axe: [[1.40, .34, .16], [.60, .06, .05]], yule_man: [[1.02, 1.22, 1.42], [.72, .82, .94]], frog: [[1.02, 1.12, .52], [.34, .38, .16]], jester: [[1.12, 1.10, 1.14], [.16, .16, .18]], roach: [[1.12, .62, .26], [.34, .22, .12]], reaper: [[1.28, .15, .10], [.60, .05, .05]] },
-  tones(kid, ks) { return ks === 'xmas' ? [[1.35, .30, .20], [1.3, 1.22, 1.08], [.16, .55, .24], [1.45, .98, .40]] : ks === 'ice' ? [[1.02, 1.28, 1.50], [1.15, 1.32, 1.46]] : this.C[kid]; },
-  kinds: { xmas: { shade: 'xsnow', smoke: 'xpuff', ember: 'xgold', debris: 'xconf', snow: 'xconf' }, ice: { shade: 'xice', smoke: 'xpuff', ember: 'xice', debris: 'xice', snow: 'xice' } },
+  tones(kid, ks) { return ks === 'gold' ? [[1.5, .98, .36], [1.45, 1.25, .8], [1.4, .62, .18], [1.5, 1.05, .5]] : ks === 'xmas' ? [[1.35, .30, .20], [1.3, 1.22, 1.08], [.16, .55, .24], [1.45, .98, .40]] : ks === 'ice' ? [[1.02, 1.28, 1.50], [1.15, 1.32, 1.46]] : this.C[kid]; },
+  kinds: { gold: { ember: 'xgold', debris: 'xgold', snow: 'xgold' }, xmas: { shade: 'xsnow', smoke: 'xpuff', ember: 'xgold', debris: 'xconf', snow: 'xconf' }, ice: { shade: 'xice', smoke: 'xpuff', ember: 'xice', debris: 'xice', snow: 'xice' } },
   kind: (k, n) => (XFX.kinds[k.ks] || {})[n] || n,
   add(o) { if (FX.length < 900) FX.push({ t: 0, vx: 0, vy: 0, vz: 0, g: 0, ...o }); },
   ring(x, y, z, r0, r1, w, c, life) { VX.shock(x, y - .03, z, r1, Array.isArray(c[0]) ? c[0] : c, life, .62, [.42, .40, .38], r0); },
