@@ -214,7 +214,7 @@ function canReach(k, q, s) {
 function resolveSwing(k) {
   if (!k.swing) return; let hit = null, best = 9;
   for (const s of G.surv) { if (!standing(s) || s.prot > G.t || s.mode === 'locker' || Math.abs(s.y - k.y) > 1.7) continue; const q = seenAt(k, s), sc = inSwing(k, q); if (sc < best && canReach(k, q, s) && (q === s || canReach(k, s, s))) { best = sc; hit = s; } }
-  if (hit) { k.swing = 0; const hw = hurt(hit, null, true); if (k.mode === 'stun') return; reveal(k); k.chaseT = 0; const t = k.carry ? 1 : wipeT(G.t < k.ambush ? C.wipe * .75 : C.wipe); if (G.t < k.ambush) tell(k, 'Shadow Strike! ปาดเลือดไวขึ้น', 'good'); k.ambush = 0; lock(k, 'wipe', t, 'attack_wipe'); k.pose.act.dur = t; } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : missT(C.missCd); lock(k, 'miss', t, 'attack_miss'); }
+  if (hit) { k.swing = 0; const hw = hurt(hit, null, true); if (k.mode === 'stun') return; reveal(k); k.chaseT = 0; const t = k.carry ? 1 : wipeT(G.t < k.ambush ? C.wipe * .75 : C.wipe); if (G.t < k.ambush) tell(k, 'Shadow Strike! ปาดเลือดไวขึ้น', 'good'); k.ambush = 0; lock(k, 'wipe', t, 'attack_wipe'); k.pose.act.dur = t; k.pose.follow(); } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : missT(C.missCd); lock(k, 'miss', t, 'attack_miss'); }
 }
 const reveal = (k) => { k.hide = k.inv = k.fast = 0; };
 function shoot(k, err = 0) { // draw and aim first, the shot goes off when the aim ends
