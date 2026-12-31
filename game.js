@@ -1,4 +1,4 @@
-// Match rules, bots and movement. Numbers come from the Dead by Daycraft pack (seconds and blocks).
+// Match rules, bots and movement. Numbers come from the Reapcraft pack (seconds and blocks).
 'use strict';
 const C = {
   gensNeeded: 5, repair: 1.05, great: 1.5, miss: 10, kick: 10, regress: .65, matchTime: 780, heal: 4.5, bleed: 140, hookPhase: 70, gate: 24, collapse: 130, terror: 30,
@@ -138,7 +138,7 @@ function optionsS(s) {
 }
 function optionsK(k) {
   const o = []; if (busy(k)) return o; if (k.carry) { for (const h of props.hooks) if (!h.who && !(h.brk > G.t) && dist(k, h) < 2.6) return [{ id: 'hook', p: h, t: 'แขวนตะขอ' }]; return [{ id: 'release', t: 'วางลง', weak: true }]; }
-  for (const s of G.surv) if (s.hp === 0 && alive(s) && s.mode === 'free' && dist(k, s) < 2.5) o.push({ id: 'pickup', p: s, d: dist(k, s) - 2, t: 'อุ้ม ' + s.name }); { const v = moriOption(k); if (v) o.push({ id: 'mori', p: v, d: 99, t: 'โมริ' }); }
+  for (const s of G.surv) if (s.hp === 0 && alive(s) && s.mode === 'free' && dist(k, s) < 2.5) o.push({ id: 'pickup', p: s, d: dist(k, s) - 2, t: 'อุ้ม ' + s.name }); { const v = moriOption(k); if (v) o.push({ id: 'mori', p: v, d: 99, t: 'ท่าปิดฉาก' }); }
   for (const p of props.pallets) if (p.st === 1 && !p.busy && dist(k, p) < 2.3) o.push({ id: 'break', p, d: dist(k, p) - .5, t: 'พังกระดาน' });
   for (const w of props.windows) if (!w.off && dist(k, w) < 1.75) o.push({ id: 'vault', p: w, d: dist(k, w), t: 'ข้ามหน้าต่าง' });
   for (const g of props.gens) if (!g.done && !g.reg && g.prog > .5 && dist(k, g) < 2.3) o.push({ id: 'kick', p: g, d: dist(k, g), t: 'เตะเครื่องปั่นไฟ' });
@@ -196,7 +196,7 @@ function finishK(k) { // when a locked action ends
   const o = k.job, m = k.mode; k.job = null; k.mode = 'free'; if (!o) return; if (m === 'crouch') return o.id === 'fly' ? soar(k) : takeOff(k); if (m === 'leap') return o.id === 'soar' ? settle(k, o) : touchDown(k); if (m === 'mori') { k.pose.stop(); if (alive(o.p)) die(o.p, true); return; } if (m === 'aim') return o.id === 'gun' ? fireGun(k, o.err) : o.id === 'cleave' ? fireCleave(k, o.err) : o.id === 'tongue' ? lash(k, o.err) : o.id === 'card' ? fling(k, o.err) : o.id === 'swap' ? swap(k, o) : o.id === 'chime' ? toll(k) : o.id === 'brood' ? hatch(k) : o.id === 'reap' ? reapGo(k, o.err) : o.id === 'home' ? reapHome(k) : o.id === 'seal' ? sealDown(k) : throwLasso(k, o.err); if (m === 'pounce') { if (!o.hit) { lock(k, 'miss', .9); tell(k, 'กระโจนพลาด'); } return; } const p = o.p;
   if (m === 'pickup' && p.hp === 0 && alive(p) && p.mode === 'free') { k.carry = p; p.mode = 'carried'; p.wig = 0; p.use = null; p.pose.stop(); }
   if (m === 'hook' && k.carry && !p.who) { const v = k.carry; k.carry = null; v.mode = 'hooked'; v.hookP = p; p.who = v; v.hooks++; v.hookT = C.hookPhase; v.hookAt = G.t; v.tries = 0; v.a = p.a; G.stats.hooks++; gsfx('random.anvil_use', p, .85, .65, 40); gsfx('mob.endermen.scream', null, .7, .65); gsfx('block.bell.hit', null, .45, 1.45); gburst(18, p.x, p.y + 2.2, p.z, 'blood'); onHook(v); if (v.hooks >= 3) die(v); k.patrol = null; k.after = G.t + 8; }
-  if (m === 'break' && p.st === 1) { if (has(k, 'spirit_fury')) { k.fury = Math.min(3, k.fury + 1); tell(k, `Spirit Fury ${k.fury}/3`, 'good'); } p.st = 2; p.busy = 0; p.t = 0; p.clip = 'break'; p.ob.on = false; gsfx('random.break', p, 1, .72, 24); gsfx('dig.wood', p, 1, .55, 24); gburst(26, p.x, p.y + .5, p.z, 'debris'); }
+  if (m === 'break' && p.st === 1) { if (has(k, 'spirit_fury')) { k.fury = Math.min(3, k.fury + 1); tell(k, `Splinter Rage ${k.fury}/3`, 'good'); } p.st = 2; p.busy = 0; p.t = 0; p.clip = 'break'; p.ob.on = false; gsfx('random.break', p, 1, .72, 24); gsfx('dig.wood', p, 1, .55, 24); gburst(26, p.x, p.y + .5, p.z, 'debris'); }
   if (m === 'kick' && !p.done) { p.prog = Math.max(0, p.prog - onKick(k, p)); p.reg = p.prog > 0; p.clip = 'damaged_kick'; p.ct = 0; gsfx('random.anvil_land', p, 1, .48, 24); gsfx('random.break', p, .9, .68); gburst(20, p.x, p.y + 1, p.z, 'ember'); for (const s of G.surv) if (s.use && s.use.p === p) free(s); }
   if (m === 'search') { const v = p.who; if (v) { p.who = null; v.x = v.job.out[0]; v.z = v.job.out[1]; v.job = null; v.hp = 0; v.mode = 'carried'; k.carry = v; v.wig = 0; say('เจอ ' + v.name + ' ในตู้!', 'k'); gsfx('mob.endermen.scream', p, .9, .9); } else tell(k, 'ตู้ว่าง'); }
 }
@@ -364,7 +364,7 @@ const KIT = {
   reaper: { name: 'The Successor', lore: 'เขาไม่ใช่นักล่า แค่มาทำงานแทนยมทูต จนได้เลื่อนขั้นเป็นยมทูต', hold: [.50, 1.44, .10], ease: .97, reach: 3.1, half: .88, cd: [16, 20], s1: reap, s2: sealCast, step: ['step.stone', .58], n1: 'ขว้างเคียว', n2: 'ผนึกวิญญาณ', d1: 'ขว้างเคียวหมุนไกล 12 บล็อก แล้ววนกลับมือ โดนได้ทั้งขาไปและขากลับ', d2: 'วงผนึกเปิดใต้เท้าเซอร์ใกล้ ๆ 2 คน ออกไม่ทันจะช้าลงและโดนเห็นตำแหน่ง' },
   jester: { name: 'Pale Jester', hold: [.36, 1.52, .1], ease: .97, reach: 3.1, half: .85, cd: [14, 24], s1: card, s2: chime, step: ['step.cloth', .8], n1: 'สลับที่', n2: 'กระดิ่งหลอน', d1: 'ปาไพ่ไกล 14 บล็อก แล้วโผล่ตรงที่ไพ่ตก ทิ้งตัวปลอมไว้ที่เดิม', d2: 'เซอร์ใกล้ ๆ ได้ยินเสียงหัวใจปลอม รอยเท้าสว่างขึ้น 10 วิ' },
 };
-const MAPS_ = { farm: ['Harrow Farm', 'ไร่ข้าวโพดกับโรงนาแดง'], ironworks: ['MacMillan Estate', 'โรงถลุงเหล็กกลางป่าสน'], autohaven: ['Autohaven Wreckers', 'สุสานซากรถกับปั๊มร้าง'], chapel: ['Crimson Chapel', 'วิหารโลหิตกับสุสานโกธิก'], swamp: ['Rotmire Swamp', 'หนองน้ำกับเรือกลไฟเกยตื้น'] };
+const MAPS_ = { farm: ['Harrow Farm', 'ไร่ข้าวโพดกับโรงนาแดง'], ironworks: ['Blackvein Ironworks', 'โรงถลุงเหล็กกลางป่าสน'], autohaven: ['Rustgrave Scrapyard', 'สุสานซากรถกับปั๊มร้าง'], chapel: ['Crimson Chapel', 'วิหารโลหิตกับสุสานโกธิก'], swamp: ['Rotmire Swamp', 'หนองน้ำกับเรือกลไฟเกยตื้น'] };
 const cur = { map: null, kid: null }; // what is loaded now
 const skillA = (k, e) => k.kit.s1(k, e), skillB = (k, e) => k.kit.s2(k, e);
 function power() { if (G.powered) return; G.powered = true; for (const g of props.gens) if (!g.done) g.reg = false; onPower(); gsfx('beacon.activate', null, .9, .9); gsfx('block.bell.hit', null, .9, .7); say('ประตูทางออกมีไฟแล้ว!', 's'); }

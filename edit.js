@@ -2,7 +2,7 @@
 'use strict';
 const EDIT = {
   on: false, sel: 'bA', role: 'killer', all: null, back: null,
-  names: { bA: 'โจมตี', bG: 'สกิล 1', bL: 'สกิล 2', bM: 'โมริ', bU: 'ปุ่มทำสิ่งตรงหน้า', bS: 'ย่อ', bI: 'ไอเทม', bP: 'Dead Hard', ob: 'เวลาและไฟ', cards: 'รายชื่อเซอร์' },
+  names: { bA: 'โจมตี', bG: 'สกิล 1', bL: 'สกิล 2', bM: 'ท่าปิดฉาก', bU: 'ปุ่มทำสิ่งตรงหน้า', bS: 'ย่อ', bI: 'ไอเทม', bP: 'Last Dash', ob: 'เวลาและไฟ', cards: 'รายชื่อเซอร์' },
   ids() { return this.role === 'killer' ? ['bA', 'bG', 'bL', 'bM', 'bU', 'ob', 'cards'] : ['bS', 'bI', 'bP', 'bU', 'ob', 'cards']; },
   key() { return (this.on ? this.role : $('hud').classList.contains('sv') ? 'survivor' : 'killer') + (innerWidth < innerHeight ? 'T' : 'W'); },
   apply() { // left and top are shares of the screen, so a place keeps its meaning on any phone

@@ -4,8 +4,8 @@ const KB = {
   // id: [name, where it counts, keys]. Where: S survivor, K killer, D survivor in the duel, E killer in the duel. Two things may share a key only if they never meet
   ACT: {
     up: ['เดินหน้า', 'SKDE', ['KeyW', 'ArrowUp']], down: ['ถอยหลัง', 'SKDE', ['KeyS', 'ArrowDown']], left: ['ไปซ้าย', 'SKDE', ['KeyA', 'ArrowLeft']], right: ['ไปขวา', 'SKDE', ['KeyD', 'ArrowRight']], pause: ['หยุดเกม', 'SKDE', ['KeyP', '']],
-    su: ['ทำสิ่งตรงหน้า / กดเข็ม', 'S', ['Space', 'Mouse0', 'KeyF']], sn: ['ย่อ', 'S', ['ShiftLeft', 'ShiftRight']], it: ['ใช้ไอเทม', 'S', ['KeyQ', '']], dh: ['Dead Hard', 'S', ['KeyE', '']], hide: ['เลือกซ่อนแล้วหนี', 'S', ['Digit1', '']], fight: ['เลือกสู้', 'S', ['Digit2', '']],
-    ka: ['โจมตี', 'K', ['Mouse0', '']], k1: ['สกิล 1', 'K', ['Mouse2', 'KeyQ']], k2: ['สกิล 2', 'K', ['KeyE', '']], mo: ['โมริ', 'K', ['KeyR', '']], ku: ['ทำสิ่งตรงหน้า', 'K', ['Space', 'KeyF']],
+    su: ['ทำสิ่งตรงหน้า / กดเข็ม', 'S', ['Space', 'Mouse0', 'KeyF']], sn: ['ย่อ', 'S', ['ShiftLeft', 'ShiftRight']], it: ['ใช้ไอเทม', 'S', ['KeyQ', '']], dh: ['Last Dash', 'S', ['KeyE', '']], hide: ['เลือกซ่อนแล้วหนี', 'S', ['Digit1', '']], fight: ['เลือกสู้', 'S', ['Digit2', '']],
+    ka: ['โจมตี', 'K', ['Mouse0', '']], k1: ['สกิล 1', 'K', ['Mouse2', 'KeyQ']], k2: ['สกิล 2', 'K', ['KeyE', '']], mo: ['ท่าปิดฉาก', 'K', ['KeyR', '']], ku: ['ทำสิ่งตรงหน้า', 'K', ['Space', 'KeyF']],
     dl: ['ฟัน', 'D', ['Mouse0', '']], dh2: ['ฟันหนัก', 'D', ['Mouse2', '']], dr: ['กลิ้งหลบ', 'D', ['Space', '']], dp: ['ปัด', 'D', ['KeyF', 'KeyQ']], de: ['ดื่มยา', 'D', ['KeyE', '']],
     ea: ['ฟัน', 'E', ['Mouse0', '']], eh: ['ฟันหนัก', 'E', ['Mouse2', 'KeyR']], ep: ['ปัด (Killer Battle)', 'E', ['KeyF', '']], ed: ['ก้าวหลบ', 'E', ['Space', '']], e1: ['ท่าพิเศษ 1', 'E', ['KeyQ', '']], e2: ['ท่าพิเศษ 2', 'E', ['KeyE', '']],
   },
