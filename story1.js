@@ -43,14 +43,18 @@ const S_ = (id, v = 1, p = 1) => () => sfx(id, null, v, p);
 
 // ================================================================= prologue
 const SEAT = [[86.5, 88.76, 0], [86.5, 91.24, 180], [90.5, 88.76, 0], [90.5, 91.24, 180]], LZ = (a, b, k) => { TOD.lz[0] = a; TOD.lz[1] = b; TOD.lz[2] = k; };
-const outside = (dt, v = 15) => { if (Math.random() < dt * 26) for (const s of [-1, 1]) { const x = 88.5 + s * rnd(6.5, 13); fx({ x, y: rnd(1, 7), z: cam.z + rnd(6, 30), vx: 0, vy: 0, vz: -v, g: 0, life: 2.6, s: rnd(.8, 1.6), s1: rnd(1.8, 3), c: FOG.map((q) => q * 1.9 + .02), a: .28, k: 'smoke' }); } };
+let ride = 0; // how far the train has come: trees and poles go by outside the windows
+SPROP.make.pine_ = () => { const S = new Shape(['p']); S.tube([[0, 0, 0], [0, 30, 0], [0, 60, 0]], { r: 2.2, cell: 'bark', n: 6, seg: 2 }); for (let i = 0; i < 5; i++) S.tube([[0, 26 + i * 20, 0], [0, 40 + i * 20, 0], [0, 56 + i * 20, 0]], { r: (t) => (26 - i * 4.4) * (1 - t) + .4, cell: 'fir', n: 9, seg: 2, cap: false }); return S.done(); };
+SPROP.make.pole_ = () => { const S = new Shape(['p']); S.tube([[0, 0, 0], [0, 50, 0], [0, 100, 0]], { r: 1.6, cell: 'bark', n: 6, seg: 2 }); SPROP.box(S, -14, 88, -1, 14, 91, 1, 'bark'); for (const x of [-12, -6, 6, 12]) SPROP.cyl(S, x, 91, 94, 0, .9, 'snow', 6); return S.done(); };
+const passing = () => { const f = FOG.map((v) => v * .55 + .012), W_ = 84; for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1, z = ((i * 37.3 + 500 - ride) % W_ + W_) % W_ + 48, x = 88.5 + s * (12 + (i * 7.7) % 15); SPROP.put('pine_', x, -2, z, i * 2.1, .9 + (i * .37) % .8, f); } for (let i = 0; i < 4; i++) SPROP.put('pole_', 97.5, -2, ((i * 21 + 500 - ride) % W_ + W_) % W_ + 48, Math.PI / 2, 1, f); };
+const outside = (dt, v = 15) => { ride += v * dt; if (Math.random() < dt * 26) for (const s of [-1, 1]) { const x = 88.5 + s * rnd(6.5, 13); fx({ x, y: rnd(1, 7), z: cam.z + rnd(6, 30), vx: 0, vy: 0, vz: -v, g: 0, life: 2.6, s: rnd(.8, 1.6), s1: rnd(1.8, 3), c: FOG.map((q) => q * 1.9 + .02), a: .28, k: 'smoke' }); } };
 const clack = { t: 0 }, rails = (dt) => { clack.t -= dt; if (clack.t < 0) { clack.t = 1.15; for (const d of [0, 130, 420, 550]) setTimeout(() => { if (STORY.S && STORY.S.ch === 0) sfx('step.stone', null, .5, .5); }, d); } };
 const BAGS = [[85.5, 88.72], [91.5, 88.72], [85.5, 91.28], [91.5, 91.28], [90.5, 93.74]]; // one beside each of the four, and one on a seat nobody has
 STCH[0] = {
   map: 'train', kid: 'reaper', need: [], park: [88.5, 40], then: 1, solid: [], ask: 'นายตรวจตั๋วคนนี้คือใคร',
   name: [{ t: 'ชื่อ', w: ['อาร์ชี', 'อาร์เธอร์', 'อัลเบิร์ต'], ok: 1 }, { t: 'นามสกุล', w: ['เพลล์', 'เพนน์', 'พาร์ค'], ok: 0 }, { t: 'เขาคือ', w: ['คนขับรถไฟ', 'ผู้โดยสาร', 'นายตรวจตั๋ว'], ok: 2 }],
   clues: [['นาฬิกาพก', 'ฝาหลังสลักว่า แด่อาร์เธอร์ ครบสามสิบปีที่เดินตรวจตั๋วโดยไม่เคยขาดงาน'], ['สมุดลงเวลา', 'ลายเซ็นจางไปตามเวลาจนเกือบหมด เหลือแค่ตัวย่อข้างล่าง A. PELL อ่านว่า เพลล์']],
-  scene(S) { SPROP.put('clock', 88.5, 5.5, 82.04, 0, 1.15, [1, .95, .85]); SPROP.put('clock', 88.5, 5.5, 98.96, Math.PI, 1.15, [1, .95, .85]); BAGS.forEach((b, i) => SPROP.put('bag' + i, b[0], GY + .5, b[1], i % 2 ? -.3 : .25)); void S; },
+  scene(S) { passing(); SPROP.put('clock', 88.5, 5.5, 82.04, 0, 1.15, [1, .95, .85]); SPROP.put('clock', 88.5, 5.5, 98.96, Math.PI, 1.15, [1, .95, .85]); BAGS.forEach((b, i) => SPROP.put('bag' + i, b[0], GY + .5, b[1], i % 2 ? -.3 : .25)); void S; },
   air(S, dt) { outside(dt); rails(dt); },
   lights(S) { const d = STCH[0].steps[S.n]; if (d && d.id === 'dark') { const u = S.cnt || 0; LZ(lerp(60, 91, Math.min(1, u / 100)), lerp(122, 98, Math.min(1, u / 100)), .02); } else if (!S.cut) LZ(-1e4, 1e4, 1); },
   steps: [

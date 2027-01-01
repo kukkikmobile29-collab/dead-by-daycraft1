@@ -67,6 +67,12 @@ const steam = (x, y, z, dt, k = 1, a) => { if (Math.random() < dt * 26 * k) VX.p
 const knockFX = (x, y, z) => { sfx('random.anvil_land', { x, y, z }, .55, 1.75, 46); sfx('random.anvil_use', { x, y, z }, .25, .7, 46); VX.flash(x, y, z, .5, [1, .85, .5], .12); };
 Object.assign(local, { kn(e) { const [x, z, n] = e.kn; knockFX(x, GY + 1.4, z); const K = STORY.rings || (STORY.rings = []); K.push({ x, z, t: G.t, n }); } });
 const rings_ = () => { const K = STORY.rings || []; for (let i = K.length - 1; i >= 0; i--) { const u = (G.t - K[i].t) / .9; if (u > 1 || u < 0) { K.splice(i, 1); continue; } decal(K[i].x, GY + .04, K[i].z, .5 + u * 3.4, .5 + u * 3.4, 0, 'glow', [1.2, .9, .4], .5 * (1 - u)); } };
+// the same works as an ordinary place to be hunted in: the pipes, the boilers, the light of the lamps, smoke from the stacks, and somebody still knocking
+const NIGHT = {
+  k: 20, lights(me) { const L = window.MAPS.works.lt, N = []; for (const l of L) { const d = Math.hypot(l[0] - me.x, l[2] - me.z); if (d < 15) N.push([d, l]); } N.sort((a, b) => a[0] - b[0]); for (const [d, l] of N.slice(0, 4)) { const k = clamp((15 - d) / 5, 0, 1); lights.push({ x: l[0], y: l[1] - .6, z: l[2], r: 8.5, c: [.95 * k, .70 * k, .42 * k] }); } if (Math.hypot(me.x - 88.5, me.z - 90) < 26) furnace(1.1); },
+  draw() { for (const k in ROOMS) room_(k); SPROP.put('board', BOARD.x, GY, BOARD.z, 0); for (let i = 0; i < 18; i++) if (i < 11 || i === 17) SPROP.put('tag', BOARD.x + (-15 + i % 6 * 6) * MS, GY + (38.6 - (i / 6 | 0) * 7) * MS, BOARD.z - .1, sn_(performance.now() / 800 + i) * .06); for (const k of KP) SPROP.put('kpipe', k[0], GY, k[1], k[2]); for (const v of VALVE) wheelAt(v, 0); },
+  fx(dt) { if (Math.hypot(cam.x - 88.5, cam.z - 88) < 20) sparks(dt); if (Math.random() < dt * 3) { const [x, y, z] = [[88.5, 36, 83.5], [68.5, 29, 85.5], [68.5, 29, 96.5]][Math.random() * 3 | 0]; if (seen(x, z, 9)) VX.puff(1, x, y, z, { c: [.10, .085, .085], s: 1.5, s1: 6, up: 2.2, v: .6, life: 7, a: .5 }); } if ((this.k -= dt) < 0) { this.k = rnd(28, 55); const q = KP.filter((p) => Math.hypot(p[0] - cam.x, p[1] - cam.z) < 30), p = q[Math.random() * q.length | 0]; if (p) for (let i = 0; i < 3; i++) setTimeout(() => { if (cur.map === 'works' && state === 'play') knockFX(p[0], GY + 1.4, p[1]); }, i * 430); } },
+};
 // a pipe somebody can knock on. Three knocks close together count; on(s, p) then decides what they mean
 const pipeItem = (i, on, o = {}) => { const k = KP[i]; return STORY.item('kpipe', k[0], k[1], 'เคาะท่อ', { hu: 1, r: 2.1, a: k[2], val: 0, pri: o.pri ?? -.3, tf() { return this.val ? `เคาะท่อ ${this.val}/3` : 'เคาะท่อ'; }, on(s, S, p) { rapOn(s, p, () => on(s, p)); }, ...o }); };
 const rapOn = (s, p, f) => { p.kt = p.val && G.t - p.kt0 > 3.5 ? 0 : p.val || 0; p.kt0 = G.t; p.val = p.kt + 1; pub({ kn: [r2(p.x), r2(p.z), p.val] }); if (p.val >= 3) { p.val = 0; f(); } };
@@ -82,7 +88,7 @@ Object.assign(ITEMF, {
 });
 const lamp_ = (S) => { const i = S.cy.indexOf('lant'); if (i >= 0) { const s = G.surv[i]; return s && { x: s.x, y: s.y, z: s.z, i }; } const p = S.it.find((q) => q.k === 'hlamp'); return p && { x: p.x, y: GY, z: p.z, i: -1 }; };
 STCH[2] = {
-  map: 'works', kid: 'hollow', need: ['reaper'], park: [66, 78.5], ask: 'เขากำลังฟังอยู่ เรียกชื่อจริงของเขา',
+  map: 'works1', bare: 1, kid: 'hollow', need: ['reaper'], park: [66, 78.5], ask: 'เขากำลังฟังอยู่ เรียกชื่อจริงของเขา',
   solid: [[GATE.x, GATE.z, .3, 2.1, 3], [69.5, 86, 1.3, 3, 2.6], [69.5, 95.6, 1.3, 3, 2.6], ...KP.map((k) => [k[0], k[1], .2, .2, 2.8])],
   name: [{ t: 'ชื่อ', w: ['เรย์', 'เรน', 'รอย', 'โรแนน'], ok: 1 }, { t: 'นามสกุล', w: ['คาลวิน', 'โคลเตอร์', 'คัลเดอร์', 'คาร์เวอร์'], ok: 2 }, { t: 'เขาคือ', w: ['คนคุมเตา', 'หัวหน้ากะ', 'คนเฝ้าประตู', 'ช่างซ่อมท่อ'], ok: 3 }],
   clues: [['กล่องข้าวในห้องพัก', 'จดหมายจากน้องสาวเปื้อนหมึก อ่านได้แค่ "ถึงพี่ R_N" มีสามตัวอักษร ตัวสุดท้ายเป็น N'], ['ป้ายทองเหลืองเก่า', 'นามสกุลถูกขูดไปหนึ่งตัว เหลือ CAL_ER ตัวที่สามเป็น L ลงท้ายด้วย ER'], ['สมุดเบิกเครื่องมือ', 'ประแจเล็กหนึ่งตัว เบิกให้ "ตัวเล็กที่สุดในโรงงาน คนเดียวที่ลอดเข้าไปซ่อมในท่อได้"']],
