@@ -1,6 +1,6 @@
 # Reapcraft
 
-เกม 3D เล่นบนเว็บ เล่นกับบอทหรือเล่นออนไลน์กับเพื่อนได้สูงสุด 5 คน เลือกเป็น Killer หรือเซอร์ก็ได้ มี 6 ด่าน (Harrow Farm, Blackvein Ironworks, Rustgrave Scrapyard, Crimson Chapel, Rotmire Swamp, Mourncrest Castle) และ Killer 4 ตัว (The Outlaw, Hollow Stalker, Crimson Butcher, SCP-4666)
+เกม 3D เล่นบนเว็บ เล่นกับบอทหรือเล่นออนไลน์กับเพื่อนได้สูงสุด 5 คน เลือกเป็น Killer หรือเซอร์ก็ได้ มี 6 ด่าน (Harrow Farm, Blackvein Ironworks, Rustgrave Scrapyard, Crimson Chapel, Rotmire Swamp, Mourncrest Castle) และ Killer 9 ตัว (The Outlaw, Hollow Stalker, Crimson Butcher, SCP-4666, Mire Maw, Pale Jester, Gutter King, The Successor, The Oathbreaker)
 
 เล่นที่ https://kukkikmobile29-collab.github.io/dead-by-daycraft1/
 

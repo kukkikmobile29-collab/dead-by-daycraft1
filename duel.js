@@ -10,7 +10,7 @@ const DU_S = { // survivor: seconds from the start of the action
   crit: { clip: 'd_crit', dur: 1.35, t: [.4, .5], reach: 3.6, arc: 1.4, dmg: 74, po: 0, cost: 0, step: [.22, .4, 1.6], inv: [0, 1.2] }, hit: { clip: 'd_hit', dur: .5 }, kd: { clip: 'd_kd', dur: 1.45, inv: [.3, 1.6] }, draw: { clip: 'd_draw', dur: 2, inv: [0, 9] }, win: { clip: 'd_win', dur: 9, inv: [0, 9] }, dead: { clip: 'downed_fall', dur: 9, inv: [0, 9] },
 };
 const DU_K = { stag: { clip: 'd_stag', dur: 3 }, par: { clip: 'd_stag', dur: 1.9 }, roar: { clip: 'd_roar', dur: 1.9, inv: [0, 9] }, die: { clip: 'd_die', dur: 99, inv: [0, 99] }, dash: { clip: '', dur: .42, cost: 20, step: [0, .34, 2.8] } }, DU_KC = { a1: 13, a2: 13, a3: 17, h: 26, s1: 24, s2: 26 }, DU_CD = { s1: 6, s2: 9 };
-const DU_TONE = { outlaw: [1.5, .8, .25], hollow: [.72, .3, 1.35], suit_axe: [1.4, .16, .1], yule_man: [.6, .95, 1.4], frog: [.62, 1.15, .22], jester: [1.15, 1.15, 1.3], roach: [1.2, .62, .2], reaper: [.35, 1.2, 1.25] };
+const DU_TONE = { outlaw: [1.5, .8, .25], hollow: [.72, .3, 1.35], suit_axe: [1.4, .16, .1], yule_man: [.6, .95, 1.4], frog: [.62, 1.15, .22], jester: [1.15, 1.15, 1.3], roach: [1.2, .62, .2], reaper: [.35, 1.2, 1.25], oath: [1.5, .62, .18] };
 const DU_LV = { easy: { hp: 260, dmg: .5, rate: .88, rest: 1.7, fl: 4 }, normal: { hp: 320, dmg: .6, rate: .97, rest: 1.35, fl: 3 }, hard: { hp: 410, dmg: .84, rate: 1.06, rest: .95, fl: 3 } };
 let BLADE = null;
 const DUEL = {
