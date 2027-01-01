@@ -35,7 +35,7 @@ const NX = 176, NZ = 180; let NY = 1, N3 = NX * NZ, W = null, D = null; // W: ti
 const unrle = (b) => { const o = new Uint8Array(N3); let p = 0, i = 0; while (i < b.length) { const v = b[i++]; let n = b[i++]; if (n & 128) n = (n & 127) | (b[i++] << 7); o.fill(v, p, p + n); p += n; } return o; };
 let V, AX, LB, LS, T = [], KIND = new Uint8Array(1);
 async function decodeMap(m) {
-  const [zv, za] = await Promise.all([unzip(m.zv), unzip(m.za)]); NY = m.ny; N3 = NX * NY * NZ; V = unrle(zv); AX = unrle(za); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; });
+  const [zv, za] = await Promise.all([unzip(m.zv), unzip(m.za)]); NY = m.ny; N3 = NX * NY * NZ; V = unrle(zv); AX = unrle(za); LB = new Uint8Array(N3); LS = new Uint8Array(N3); boxCache.clear(); D = m.D; m.fog.forEach((v, i) => { FOG[i] = v; }); [FOG0, FOG1] = m.far || [14, 66];
   T = m.types.map(([name, k, side, top, glow, em]) => ({ name, k, side, top, glow, em, wall: name.endsWith('_wall'), bars: name === 'iron_bars', ladder: name === 'ladder', trap: name.endsWith('trapdoor'), ghost: name.startsWith('dbd:ghost') })); KIND = new Uint8Array(T.map((t) => t.k)); W = { tiles: m.tiles, corn: m.corn };
 }
 const vi = (x, y, z) => (y * NZ + z) * NX + x;
@@ -129,7 +129,7 @@ function tryStep(a, nx, nz) {
 function moveBody(a, dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)); let ok = false; dx /= n; dz /= n; for (let i = 0; i < n; i++) { if (tryStep(a, a.x + dx, a.z + dz)) { ok = true; continue; } if (dx && tryStep(a, a.x + dx, a.z)) ok = true; if (dz && tryStep(a, a.x, a.z + dz)) ok = true; } return ok; }
 
 // ------------------------------------------------------------------ GL
-let gl, cv; const FOG = [.18, .102, .049], FOG0 = 14, FOG1 = 66, SKYL = .95, MS = .9375 / 16;
+let gl, cv; let FOG0 = 14, FOG1 = 66; /* each map sets how far you can see */ const FOG = [.18, .102, .049], SKYL = .95, MS = .9375 / 16;
 const prog = {};
 function mk(name, vs, fs) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;\n' + s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(name + gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
@@ -137,7 +137,7 @@ function mk(name, vs, fs) {
   const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } prog[name] = { p, u };
 }
 const LIGHT = `vec3 lit(float b,float s){b/=15.;s/=15.;float lb=b/(4.-3.*b),sb=s/(4.-3.*s)*${SKYL.toFixed(2)};return min(vec3(1.),lb*vec3(1.12,.963,.739)+sb*vec3(.86,.92,1.06)+.05);}`;
-const FOGF = `uniform vec3 fogc;float fogk(float d){return clamp((d-${FOG0}.)/${FOG1 - FOG0}.,0.,1.);}`;
+const FOGF = `uniform vec3 fogc;uniform vec2 fogr;float fogk(float d){return clamp((d-fogr.x)/(fogr.y-fogr.x),0.,1.);}`;
 function initGL(canvas) {
   cv = canvas; gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
   mk('world', `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 s;uniform mat4 vp;uniform vec3 eye;uniform vec4 pl[4];uniform vec3 pc[4];out vec3 uv;out vec3 c;out float d;out vec2 wp;${LIGHT}
@@ -271,13 +271,13 @@ const M = {}; // models by name
 const cam = { x: 0, y: 5, z: 0, yaw: 0, pitch: 0, fov: 70, sx: 0, sy: 0, vp: new Float32Array(16), f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0] };
 function setCam() { // yaw: direction (sin, cos); pitch: positive looks down
   const cp = Math.cos(cam.pitch), f = [Math.sin(cam.yaw) * cp, -Math.sin(cam.pitch), Math.cos(cam.yaw) * cp], r = [-Math.cos(cam.yaw), 0, Math.sin(cam.yaw)], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; cam.f = f; cam.r = r; cam.u = u;
-  const as = cv.width / cv.height; let th = Math.tan(cam.fov * Math.PI / 360); if (cam.cine) { th = cam.cine; cam.sx = cam.sy = 0; } else if (state === 'menu') th = cam.th0; else { cam.sx = cam.sy = 0; if (as < 1) th = Math.min(1.3, .7 / as); } cam.th = th; cam.as = as; const n = .08, F = 90, A_ = (F + n) / (n - F), B = 2 * F * n / (n - F), e = [cam.x, cam.y, cam.z], d = (a) => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]); const m = cam.vp, sx = 1 / (th * as), sy = 1 / th;
+  const as = cv.width / cv.height; let th = Math.tan(cam.fov * Math.PI / 360); if (cam.cine) { th = cam.cine; cam.sx = cam.sy = 0; } else if (state === 'menu') th = cam.th0; else { cam.sx = cam.sy = 0; if (as < 1) th = Math.min(1.3, .7 / as); } cam.th = th; cam.as = as; const n = .08, F = Math.max(90, FOG1 + 30), A_ = (F + n) / (n - F), B = 2 * F * n / (n - F), e = [cam.x, cam.y, cam.z], d = (a) => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]); const m = cam.vp, sx = 1 / (th * as), sy = 1 / th;
   for (let i = 0; i < 3; i++) { m[i * 4] = r[i] * sx; m[i * 4 + 1] = u[i] * sy; m[i * 4 + 2] = -f[i] * A_; m[i * 4 + 3] = f[i]; } m[12] = d(r) * sx; m[13] = d(u) * sy; m[14] = -d(f) * A_ + B; m[15] = d(f); if (cam.sx || cam.sy) for (let i = 0; i < 4; i++) { m[i * 4] += cam.sx * m[i * 4 + 3]; m[i * 4 + 1] += cam.sy * m[i * 4 + 3]; }
 }
 function project(x, y, z) { const m = cam.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5, .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5, w]; }
 const seen = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); if (d < r + 2) return true; if (d > FOG1 + r) return false; const h = Math.hypot(cam.f[0], cam.f[2]) || 1, w = Math.atan(cam.th * Math.max(1, cam.as) * (1 + Math.abs(cam.sx))) + .25, a = Math.acos(clamp((dx * cam.f[0] + dz * cam.f[2]) / (d * h), -1, 1)); return a < w + Math.asin(Math.min(1, r / d)) || Math.abs(cam.pitch) > .7; };
 const lights = []; // {x,y,z,r,c:[r,g,b]}
-const use = (n) => { const p = prog[n]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.vp, false, cam.vp); if (p.u.eye) gl.uniform3f(p.u.eye, cam.x, cam.y, cam.z); if (p.u.fogc) gl.uniform3fv(p.u.fogc, FOG); return p.u; };
+const use = (n) => { const p = prog[n]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.vp, false, cam.vp); if (p.u.eye) gl.uniform3f(p.u.eye, cam.x, cam.y, cam.z); if (p.u.fogc) gl.uniform3fv(p.u.fogc, FOG); if (p.u.fogr) gl.uniform2f(p.u.fogr, FOG0, FOG1); return p.u; };
 let PACK = null; // a Java shader pack that takes over the drawing (shader.js)
 function drawWorld() {
   if (PACK) return PACK.begin();
@@ -295,7 +295,7 @@ function drawModel(m, tex, o, x, y, z, a, opt = {}) { // call between beginModel
   if (opt.aura) { gl.uniform4fv(u.flat_, opt.aura); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); gl.depthFunc(gl.GREATER); gl.enable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform4f(u.flat_, 0, 0, 0, 0); }
   if (opt.auraOnly) return; gl.uniform3fv(u.lt, opt.lt || lit(x, y + 1, z)); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
 }
-const beginModels = () => { if (!PACK) { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.CULL_FACE); } XM.draw(); SW.draw(); };
+const beginModels = () => { if (!PACK) { const u = use('model'); gl.uniform4f(u.flat_, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.CULL_FACE); } XM.draw(); SW.draw(); CA.draw(); };
 
 // ---- effects: footprints, blood, embers, smoke, ropes, shadows
 const FX = [], quadN = [0, 0]; let qb, qv, qd = new Float32Array(0); const SHEET = {}; const quads = [];
