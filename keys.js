@@ -3,13 +3,13 @@
 const KB = {
   // id: [name, where it counts, keys]. Where: S survivor, K killer, D survivor in the duel, E killer in the duel. Two things may share a key only if they never meet
   ACT: {
-    up: ['เดินหน้า', 'SKDE', ['KeyW', 'ArrowUp']], down: ['ถอยหลัง', 'SKDE', ['KeyS', 'ArrowDown']], left: ['ไปซ้าย', 'SKDE', ['KeyA', 'ArrowLeft']], right: ['ไปขวา', 'SKDE', ['KeyD', 'ArrowRight']], pause: ['หยุดเกม', 'SKDE', ['KeyP', '']],
+    up: ['เดินหน้า', 'SKDE', ['KeyW', 'ArrowUp']], down: ['ถอยหลัง', 'SKDE', ['KeyS', 'ArrowDown']], left: ['ไปซ้าย', 'SKDE', ['KeyA', 'ArrowLeft']], right: ['ไปขวา', 'SKDE', ['KeyD', 'ArrowRight']], pause: ['หยุดเกม', 'SKDE', ['KeyP', '']], mic: ['เปิด ปิดไมค์', 'SKDE', ['KeyV', '']],
     su: ['ทำสิ่งตรงหน้า / กดเข็ม', 'S', ['Space', 'Mouse0', 'KeyF']], sn: ['ย่อ', 'S', ['ShiftLeft', 'ShiftRight']], it: ['ใช้ไอเทม', 'S', ['KeyQ', '']], dh: ['Last Dash', 'S', ['KeyE', '']], hide: ['เลือกซ่อนแล้วหนี', 'S', ['Digit1', '']], fight: ['เลือกสู้', 'S', ['Digit2', '']],
     ka: ['โจมตี', 'K', ['Mouse0', '']], k1: ['สกิล 1', 'K', ['Mouse2', 'KeyQ']], k2: ['สกิล 2', 'K', ['KeyE', '']], mo: ['ท่าปิดฉาก', 'K', ['KeyR', '']], ku: ['ทำสิ่งตรงหน้า', 'K', ['Space', 'KeyF']],
     dl: ['ฟัน', 'D', ['Mouse0', '']], dh2: ['ฟันหนัก', 'D', ['Mouse2', '']], dr: ['กลิ้งหลบ', 'D', ['Space', '']], dp: ['ปัด', 'D', ['KeyF', 'KeyQ']], de: ['ดื่มยา', 'D', ['KeyE', '']],
     ea: ['ฟัน', 'E', ['Mouse0', '']], eh: ['ฟันหนัก', 'E', ['Mouse2', 'KeyR']], ep: ['ปัด (Killer Battle)', 'E', ['KeyF', '']], ed: ['ก้าวหลบ', 'E', ['Space', '']], e1: ['ท่าพิเศษ 1', 'E', ['KeyQ', '']], e2: ['ท่าพิเศษ 2', 'E', ['KeyE', '']],
   },
-  TABS: [['ทั่วไป', [['เดิน', ['up', 'down', 'left', 'right']], ['อื่นๆ', ['pause']]]], ['เซอร์', [['', ['su', 'sn', 'it', 'dh', 'hide', 'fight']]]], ['Killer', [['', ['ka', 'k1', 'k2', 'mo', 'ku']]]], ['ดวล', [['เซอร์', ['dl', 'dh2', 'dr', 'dp', 'de']], ['Killer', ['ea', 'eh', 'ed', 'ep', 'e1', 'e2']]]]],
+  TABS: [['ทั่วไป', [['เดิน', ['up', 'down', 'left', 'right']], ['อื่นๆ', ['pause', 'mic']]]], ['เซอร์', [['', ['su', 'sn', 'it', 'dh', 'hide', 'fight']]]], ['Killer', [['', ['ka', 'k1', 'k2', 'mo', 'ku']]]], ['ดวล', [['เซอร์', ['dl', 'dh2', 'dr', 'dp', 'de']], ['Killer', ['ea', 'eh', 'ed', 'ep', 'e1', 'e2']]]]],
   NO: /^(Control|Meta|OS|Alt|Escape$|F5$|F11$|F12$|ContextMenu|PrintScreen|NumLock|Unidentified|$)/, // the browser or the system keeps these
   b: {}, tog: false, inv: false, tab: 0, wait: null, held: {}, map: null, wt: 0, eat: '', pt: '',
 
@@ -34,7 +34,7 @@ const KB = {
 
   // ---- playing
   side() { return G.duel ? G.me.killer ? 'E' : 'D' : G.role === 'killer' ? 'K' : 'S'; },
-  RUN: { pause: () => pause(), su: () => useBtn(), sn: () => setSneak(KB.tog ? !IN.sneak : true), it: () => doItem(), dh: () => doDead(), hide: () => KB.pick(0), fight: () => KB.pick(1), ka: () => primary(), k1: () => skill1(), k2: () => skill2(), mo: () => doMori(), ku: () => useBtn(), dl: () => DUEL.press('l'), dh2: () => DUEL.press('h'), dr: () => DUEL.press('roll'), dp: () => DUEL.press('parry'), de: () => DUEL.press('heal'), ea: () => DUEL.press('a'), eh: () => DUEL.press('h'), ed: () => DUEL.press('dash'), ep: () => { if (G.bt) DUEL.press('parry'); }, e1: () => DUEL.press('s1'), e2: () => DUEL.press('s2') },
+  RUN: { pause: () => pause(), mic: () => VOICE.toggle(), su: () => useBtn(), sn: () => setSneak(KB.tog ? !IN.sneak : true), it: () => doItem(), dh: () => doDead(), hide: () => KB.pick(0), fight: () => KB.pick(1), ka: () => primary(), k1: () => skill1(), k2: () => skill2(), mo: () => doMori(), ku: () => useBtn(), dl: () => DUEL.press('l'), dh2: () => DUEL.press('h'), dr: () => DUEL.press('roll'), dp: () => DUEL.press('parry'), de: () => DUEL.press('heal'), ea: () => DUEL.press('a'), eh: () => DUEL.press('h'), ed: () => DUEL.press('dash'), ep: () => { if (G.bt) DUEL.press('parry'); }, e1: () => DUEL.press('s1'), e2: () => DUEL.press('s2') },
   pick(i) { if (G.last && G.last.st === 'ask' && !G.duel) DUEL.pick(i); },
   walk() { if (joy.id !== null) return; const h = (id) => this.b[id].some((c) => c && this.held[c]) ? 1 : 0; IN.x = h('right') - h('left'); IN.y = h('up') - h('down'); IN.walk = false; },
   uses(c) { return Object.keys(this.ACT).filter((id) => this.b[id].includes(c)); },

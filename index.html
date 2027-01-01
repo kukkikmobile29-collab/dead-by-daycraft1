@@ -6,9 +6,9 @@
 <meta name="claude:search" content="A playable 3D browser game in Thai set on four blocky Minecraft-style maps at night. One of four killers hunts four survivors who repair five generators and escape through the exit gates. Play either side against bots, or online with up to four friends around a campfire lobby, wearing their own Minecraft skins, on a phone or computer. An asymmetric horror chase game with pallets, windows, hooks and skill checks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#0c090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Reapcraft">
-<link rel="stylesheet" href="kit.css?v=57">
+<link rel="stylesheet" href="kit.css?v=58">
 <script>/* ask for the lobby and the killer right away, next to the rest of the game */
-(() => { const V = '?v=57', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach', 'reaper', 'oath']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
+(() => { const V = '?v=58', VQ = window.VQ = V, get = (k, d) => { try { return JSON.parse(localStorage.getItem('dbdc-' + k)) || d; } catch (e) { return d; } }, L = ['outlaw', 'hollow', 'suit_axe', 'yule_man', 'frog', 'jester', 'roach', 'reaper', 'oath']; window.PRE = {}; window.NEXT = {}; const k = get('kid', 'outlaw');
 { const N = ['th', 'en', 'zh', 'id', 'es'], w = (navigator.languages || [navigator.language || '']).map((s) => String(s).slice(0, 2).toLowerCase().replace('in', 'id')); let l = get('lang', ''), old = false, tz = ''; try { old = Object.keys(localStorage).some((s) => s.startsWith('dbdc-')); tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} if (!N.includes(l)) l = old || w.includes('th') || tz === 'Asia/Bangkok' ? 'th' : w.find((s) => N.includes(s)) || 'en';
   window.LANG = { l, q: null, got(a, d) { this.q = [a, d]; }, load: (a) => new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = `lang_${a}.js` + V; s.onload = ok; s.onerror = no; document.head.append(s); }) }; try { localStorage.setItem('dbdc-lang', JSON.stringify(l)); } catch (e) {} if (l !== 'th') { document.documentElement.classList.add('wl'); const f = () => { if (LANG.err) LANG.err(); else document.documentElement.classList.remove('wl'); }; LANG.load(l).catch(f); setTimeout(() => document.documentElement.classList.remove('wl'), 6000); } }
 for (const f of ['map_lobby.js', ...(L.includes(k) ? [`killer_${k}.js`] : [])]) window.PRE[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.async = true; s.src = f + V; s.onload = ok; s.onerror = no; document.head.append(s); }); })();</script>
@@ -146,7 +146,7 @@ html #hud{--k:var(--kz,1)}.b .ic{width:calc(32px*max(1,var(--k)));height:calc(32
 #hud{--k:1;--rx:calc(10px + var(--sr));--by:calc(10px + var(--sb))}#btns{display:contents}
 .b{position:absolute;width:92px;height:92px;background:var(--dr) center/100% 100% no-repeat;display:grid;place-items:center;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.b:active,.b.on{background-image:var(--drp)}.b .ic{width:32px;height:32px;position:relative}.b s{position:absolute;left:0;right:0;bottom:0;background:rgba(6,4,6,.74);text-decoration:none}.b em{position:absolute;font-style:normal;font-size:24px;font-weight:700}
 #bA{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(124px*var(--k));height:calc(124px*var(--k))}#bA .ic{width:48px;height:48px}#bG{right:calc(var(--rx) + 98px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bL{right:calc(var(--rx) + 67px*var(--k));bottom:calc(var(--by) + 64px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bM{right:calc(var(--rx) + 136px*var(--k));bottom:calc(var(--by) + 64px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bM{background-image:var(--dp)}#bM:active{background-image:var(--drp)}#bU{position:absolute;min-width:112px;min-height:56px;padding:0 6px;white-space:nowrap;font-size:20px}#bU{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 130px*var(--k));}#bU.w{border-image:var(--pl) 4/12px;background:var(--plb) 0 0/128px 64px padding-box;font-size:16px}#hud.sv #bA,#hud.sv #bG,#hud.sv #bL,#hud.sv #bM{display:none}#bS{display:none;background-image:var(--dg)}#bS{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 0px*var(--k));width:calc(100px*var(--k));height:calc(100px*var(--k))}#bI{right:calc(var(--rx) + 78px*var(--k));bottom:calc(var(--by) + 4px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bP{right:calc(var(--rx) + 146px*var(--k));bottom:calc(var(--by) + 50px*var(--k));width:calc(92px*var(--k));height:calc(92px*var(--k))}#bS.on{background-image:var(--dgp)}#hud.sv #bS{display:grid}#hud.sv #bU{min-height:72px;min-width:136px;font-size:24px}#hud.sv #bU{right:calc(var(--rx) + 0px*var(--k));bottom:calc(var(--by) + 104px*var(--k));}#hud.sv #bU.w{font-size:16px}
-#hud.in>*:not(#intro):not(#pause){visibility:hidden}
+#hud.in>*:not(#intro):not(#pause):not(#vcp){visibility:hidden}
 #keys{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);color:var(--dim);background:rgba(6,4,6,.62);padding:0 8px;white-space:nowrap}#keys{display:flex;gap:4px 16px;padding:4px 10px}#keys>span{display:flex;align-items:center;gap:6px}
 kbd{font:inherit;color:var(--ink);background:#2b262c;box-shadow:0 0 0 2px #0a080a,inset 0 -2px 0 #141116;padding:0 6px;line-height:1.3}
 #kbn{margin:4px 0}#kbl{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}#kbl>div:only-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.kr{display:flex;align-items:center;gap:8px;min-height:52px}.kr>span{flex:1;min-width:0}.kr .pl{flex:none;width:112px;min-height:44px;padding:0 2px;white-space:nowrap;overflow:hidden}.kr.t .pl{width:92px}.kr .wd{width:232px}.kr .no{color:var(--dim)}.kr .w{border-image-source:var(--on);background-image:var(--onb);color:#fff}html.T #kbl,html.T #kbl>div:only-child{grid-template-columns:1fr}html.T .kr .pl{width:88px}html.T .kr.t .pl{width:72px}html.T .kr .wd{width:184px}
@@ -158,7 +158,7 @@ html.kb .b[data-k]:after{content:attr(data-k);position:absolute;left:50%;bottom:
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
-#hud.du>*:not(#du):not(#dt):not(#pause):not(#stick):not(#heart):not(#red):not(#wh):not(#keys):not(#wait):not(#fpsv){display:none!important}
+#hud.du>*:not(#du):not(#dt):not(#pause):not(#vcp):not(#stick):not(#heart):not(#red):not(#wh):not(#keys):not(#wait):not(#fpsv){display:none!important}
 #du{position:absolute;inset:0}#dtp,#dw,#dt,#lc,#lcw{zoom:var(--z)}#dtp{position:absolute;left:calc(16px + var(--sl,0px));right:calc(72px + var(--sr));top:calc(8px + var(--st));display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.3fr);gap:22px;align-items:start}#hud.du #pause{left:auto;right:calc(10px + var(--sr));margin:0}
 #dkb{max-width:560px}#dkb>b{display:block;text-align:center;font-size:20px;line-height:1.2;color:var(--gold)}#dkb.p2>b{color:#ff6a4a}
 .db{position:relative;height:14px;background:#120d10;box-shadow:0 0 0 2px #050406,0 0 0 4px #4a4048}.db i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#c43328,#8a1813);transition:width .08s linear}.db.s{height:6px;margin-top:8px;width:62%}#dkb .db.s{margin:8px auto 0}#dkp{background:#e9b53c!important}#dkl,#dsl{background:#e8d28a!important;transition:none!important}#dss{background:linear-gradient(#7fc25a,#4d8a34)!important}
@@ -198,13 +198,16 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
 #shSt .kd:disabled{opacity:.5}#shSe .row>*{min-height:52px}#shSe .go{font-size:20px}
 @media(max-aspect-ratio:1/1){#stob{max-width:calc(46vw - 18px);font-size:14px}#stbb{left:calc(10px + var(--sl));top:calc(176px + var(--st))}#stsay{width:min(92vw,440px);bottom:calc(232px + var(--sb))}#hud.sto #prog{bottom:calc(196px + var(--sb))}#stpn{bottom:calc(40px + var(--sb))}#stpn .rw{display:block}#stpn .rw>b{display:block;margin-bottom:2px}#stc .lb{height:16%}#stc .lb+.lb{height:24%}#stcp{bottom:calc(64px + var(--sb));padding:0 16px}}
 @media(max-height:400px) and (min-aspect-ratio:1/1){#stob{font-size:14px}#stpn .rw .pl{min-height:38px}#stpn .go{font-size:18px;border-width:8px}}
+:root{--imic:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXElEQVR4XmNgoCV49+LefxDGZwcTLklkjdP6OnAagtMAYsEgNABfoGELi4H3Aguu0BaSUGIkJiawKkIPhxXLVoHNyiqqIMpQOAAZhC8RgQDFgUiUF2CA2HChLwAA/KQl5L9SRuIAAAAASUVORK5CYII=);--imico:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR4XmNgoCV49+LefxBGt+ORlQFcjAmXA5A1TuvrgGtA1gwCOA3ABmCa5Y5dYITJE20ANs1Eu8BnzQqwYmSbcboAPdC+BAXBNSOHBU4DkAFM85aQCJyRjTMMYJp51q3DqRkEWAiGtoQSXgPg0QEDsNBGtnnFslVg6ayiCgz1KACkGTmhgAIUW8AhA3gY4IpnQgDuJJABsHjGlv5BQEhCCb8XBgQAAHDXT5cpWCvrAAAAAElFTkSuQmCC)}#vcb,#vcp{display:grid;place-items:center}#vcb.hide,#vcp.hide{display:none}#vcb{width:44px;padding:0!important}#vcb .ic,#vcp .ic{--i:var(--imico);width:32px;height:32px;image-rendering:pixelated}#vcb.on .ic,#vcp.on .ic{--i:var(--imic)}#vcb.sp,#vcp.sp{box-shadow:0 0 0 2px #7fd05a!important}
+#vcp{position:absolute;z-index:2;left:50%;margin-left:-78px;top:calc(8px + var(--st));width:48px;height:48px;padding:0;pointer-events:auto;zoom:var(--z)}#hud.ed #vcp{display:grid!important}#hud.du #vcp{left:auto;margin:0;right:calc(10px + var(--sr));top:calc(60px + var(--st))}#vcs{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(64px + var(--st));display:flex;flex-wrap:wrap;justify-content:center;gap:4px;pointer-events:none;zoom:var(--z);max-width:60vw}#vcs span{display:flex;align-items:center;gap:4px;background:rgba(12,10,14,.82);padding:2px 8px 2px 4px;color:#b9dd84;text-shadow:2px 2px 0 #000;white-space:nowrap}#vcs .ic{--i:var(--imic);width:20px;height:20px;image-rendering:pixelated}#vcl{display:grid;grid-template-columns:1fr 1fr;gap:6px}#vcl .pl{min-height:48px;display:grid;justify-items:start;padding:4px 10px;min-width:0}#vcl span{font-size:14px;color:var(--dim)}
+@media(max-aspect-ratio:1/1){#lt2{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vcb,#qmb{position:fixed;right:calc(12px + var(--sr));top:calc(172px + var(--st));width:48px!important;height:48px}#qmb{right:calc(66px + var(--sr))}#vcs.m{top:calc(376px + var(--st))}#vcp{margin-left:-24px;top:calc(58px + var(--st))}#vcs{top:calc(112px + var(--st))}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <main id="menu" class="hide">
   <div id="tags"></div>
-  <div id="tl"><div class="logo" role="img" aria-label="Reapcraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span><button class="pl hide" id="rmc"></button><button class="pl hide" id="qmb" aria-label="ข้อความสั้น"><i class="ic"></i></button></div><button class="pl" id="evb"><i class="ic"></i><span><span id="evq2"></span> <span id="evn">0</span></span></button><button class="pl mdb" id="mst"><i class="ic" style="--i:var(--ibook)"></i>โหมดสตอรี่</button><button class="pl mdb" id="mbk"><i class="ic" style="--i:var(--sword)"></i>Killer Battle</button><button class="pl mdb" id="mph"><i class="ic" style="--i:var(--hbox)"></i>Prop Hunt</button><button class="pl hide" id="dl"><i class="ic" style="--i:var(--idown)"></i>ดาวน์โหลดเกม</button></div>
+  <div id="tl"><div class="logo" role="img" aria-label="Reapcraft"></div><div id="rm" class="hide"><button class="pl" id="lq">ออก</button><span id="lt2"></span><button class="pl hide" id="rmc"></button><button class="pl s hide" id="vcb" aria-label="ไมค์"><i class="ic"></i></button><button class="pl hide" id="qmb" aria-label="ข้อความสั้น"><i class="ic"></i></button></div><button class="pl" id="evb"><i class="ic"></i><span><span id="evq2"></span> <span id="evn">0</span></span></button><button class="pl mdb" id="mst"><i class="ic" style="--i:var(--ibook)"></i>โหมดสตอรี่</button><button class="pl mdb" id="mbk"><i class="ic" style="--i:var(--sword)"></i>Killer Battle</button><button class="pl mdb" id="mph"><i class="ic" style="--i:var(--hbox)"></i>Prop Hunt</button><button class="pl hide" id="dl"><i class="ic" style="--i:var(--idown)"></i>ดาวน์โหลดเกม</button></div>
   <div id="tr"><button id="me" class="pl"><img id="mf" class="px" alt=""><span><b id="mn"></b><span>สกิน</span></span></button><button id="frb" class="pl ib" aria-label="เพื่อน"><i class="ic" style="--i:var(--iperson)"></i><i id="frc" class="hide"></i></button><button id="how" class="pl ib" aria-label="วิธีเล่น"><i class="ic" style="--i:var(--iquest)"></i></button><button id="fsb2" class="pl ib" aria-label="เต็มจอ"><i class="ic"></i></button><button id="cfg" class="pl ib" aria-label="ตั้งค่า"><i class="ic" style="--i:var(--igear)"></i></button></div>
   <p id="mnote" class="hide" role="alert"></p>
   <div id="dock">
@@ -218,9 +221,10 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
     <div id="sf"><input class="slot" type="text" id="nm" maxlength="12" autocomplete="off" placeholder="ชื่อของคุณ" aria-label="ชื่อของคุณ"><div class="row"><button class="go" id="up">เพิ่มสกิน</button><button class="pl" id="arm"></button><button class="pl" id="del">ลบ</button></div><p id="sn" aria-live="polite"></p></div>
     <div id="kl" class="scr"></div><div id="pp" class="hide"><div id="pw"></div><div id="pi"><span><b id="pn"></b><span id="pd"></span></span><button class="pl" id="pe"></button></div><div class="scr"><div id="ps"></div><div id="pg2"></div></div></div><button class="pl hide" id="cu">ดูคัตซีนปราสาท</button><button class="go" id="mo">ดูท่าปิดฉาก</button><input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/*" class="hide"></section>
 </main>
+<div id="vcs" aria-hidden="true"></div>
 <div id="hud" class="hide">
   <div id="fpsv" class="hide"></div><div id="heart"></div><div id="wh"></div><div id="red"></div><div id="marks"></div><div id="cross"></div>
-  <div id="ob"><div id="time" class="pl">10:00</div><div id="gens" class="pl"><img id="gi" alt=""><span id="gt"></span></div><div id="evh" class="pl hide"><i class="ic"></i><span id="evt"></span></div><div id="pks"></div></div><button id="pause" aria-label="หยุดเกม"><i></i><i></i></button>
+  <div id="ob"><div id="time" class="pl">10:00</div><div id="gens" class="pl"><img id="gi" alt=""><span id="gt"></span></div><div id="evh" class="pl hide"><i class="ic"></i><span id="evt"></span></div><div id="pks"></div></div><button id="pause" aria-label="หยุดเกม"><i></i><i></i></button><button class="pl s hide" id="vcp" aria-label="ไมค์"><i class="ic"></i></button>
   <div id="cards"></div><div id="log" aria-live="polite"></div>
   <div id="prog" class="hide"><span id="pt"></span><div class="bar"><i id="pb"></i></div></div>
   <div id="sk" class="hide"><span>กดตอนเข็มถึงช่อง</span><i class="h"></i><i class="g"></i><i class="n"></i></div><div id="badge"></div>
@@ -254,9 +258,9 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
   </div></div><div class="row"><button class="go" data-x>เข้าใจแล้ว</button></div></div></div>
 <div id="shPause" class="sheet full hide"><div><h2 id="pz"></h2><div class="scr">
   <h3>ภาษา</h3><div id="lgs"></div><div class="two"><div>
-  <label><span>ความไวกล้อง</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label><span>เสียง</span><input type="range" id="vol" min="0" max="1" step="0.05"></label><label><span>เพลง</span><input type="range" id="mus" min="0" max="1" step="0.05"></label></div><div>
+  <label><span>ความไวกล้อง</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label><span>เสียง</span><input type="range" id="vol" min="0" max="1" step="0.05"></label><label><span>เพลง</span><input type="range" id="mus" min="0" max="1" step="0.05"></label><label><span>เสียงเพื่อน</span><input type="range" id="voc" min="0" max="1" step="0.05"></label></div><div>
   <div class="row"><button class="pl" id="lay">จัดปุ่มเอง</button><button class="pl" id="shb"></button></div>
-  <button class="pl hide" id="kbb">ตั้งปุ่มคีย์บอร์ดและเมาส์</button><button class="pl" id="fsb1"></button><button class="pl" id="fpb"></button><button class="pl" id="oth"></button></div></div><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p></div>
+  <button class="pl hide" id="kbb">ตั้งปุ่มคีย์บอร์ดและเมาส์</button><button class="pl" id="fsb1"></button><button class="pl" id="fpb"></button><button class="pl" id="oth"></button></div></div><div id="vcx" class="hide"><h3>เสียงพูดในห้อง</h3><div id="vcl"></div><p id="vcn">ยังไม่มีเพื่อนในห้อง</p><p>กดชื่อเพื่อปิดเสียงคนนั้น ระหว่างแข่ง อีกฝั่งได้ยินคุณเมื่ออยู่ใกล้กันเท่านั้น</p></div><p id="sw" class="warn hide">เบราว์เซอร์ไม่ได้ใช้การ์ดจอ เกมเลยช้า เปิด "การเร่งด้วยฮาร์ดแวร์" ในตั้งค่าของ Chrome หรือ Edge แล้วเปิดใหม่</p></div>
   <div class="row"><button class="go" id="res"></button><button class="pl" id="quit">ออกไปล็อบบี้</button></div></div></div>
 <div id="shBot" class="sheet hide"><div><div class="hd"><h2 style="flex:1">บอท</h2><button class="pl" id="btx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div><h3>จำนวนบอทฝั่งเซอร์</h3><div class="row" id="btc"></div><p>คนน้อยลง ไฟที่ต้องปั่นก็น้อยลง เล่นกับเพื่อนแบบไม่มีบอทเลือกปิด ถ้าไม่มีใครเป็น Killer บอทจะเป็นให้ เล่น Killer คนเดียวจะมีเซอร์บอทให้ล่าหนึ่งตัว</p><h3>ความเก่งของบอท</h3><div class="row" id="btl"></div></div></div>
 <div id="shKeys" class="sheet full hide"><div><div class="hd"><h2 style="flex:1">ปุ่มคีย์บอร์ดและเมาส์</h2><button class="pl" id="kbz" style="width:auto;padding:0 12px">คืนค่าเริ่มต้น</button><button class="pl" id="kbx" aria-label="กลับ"><i class="ic" style="--i:var(--cback)"></i></button></div>
@@ -291,32 +295,32 @@ html.T #lv span{display:inline;font-size:14px}html.T #lv b{font-size:14px}
 <div id="shSe" class="sheet full hide"><div><h2 id="set_"></h2><div class="scr"><p id="sed"></p><h3>ของที่ระลึก</h3><p id="sek"></p><h3>บทต่อไป</h3><p id="sec"></p></div><div class="row"><button class="go" id="seg"></button><button class="pl" id="sel">เลือกบท</button><button class="pl" id="seb"></button></div></div></div>
 <div id="edl" class="hide"><div id="eb"></div><div id="ep"><div class="hd"><b id="en2" style="flex:1"></b><button class="pl" id="er2">ฝั่ง</button></div><p style="margin:0;color:var(--dim)">ลากปุ่มไหนก็ได้เพื่อย้าย</p><label><span>ขนาด</span><input type="range" id="es" min="0.6" max="1.7" step="0.05"></label><label><span>ความชัด</span><input type="range" id="eo" min="0.25" max="1" step="0.05"></label><div class="row"><button class="go" id="ed2">เสร็จ</button><button class="pl" id="ez">คืนค่าเดิม</button></div></div></div>
 <div id="load"><img id="lp" class="hide" alt=""><div class="logo" role="img" aria-label="Reapcraft"></div><div id="lb2"><b id="lm"></b><span id="lt">กำลังโหลดเกม</span><div class="bar"><i id="lb"></i></div></div></div>
-<script src="lang.js?v=57"></script>
-<script src="assets.js?v=57"></script>
-<script src="engine.js?v=57"></script><script src="fx.js?v=57"></script>
-<script src="xmas.js?v=57"></script>
-<script src="mesh.js?v=57"></script>
-<script src="swamp.js?v=57"></script>
-<script src="castle.js?v=57"></script>
-<script src="outfit.js?v=57"></script>
-<script src="skins.js?v=57"></script>
-<script src="game.js?v=57"></script>
-<script src="skillfx.js?v=57"></script>
-<script src="friends.js?v=57"></script>
-<script src="music.js?v=57"></script>
-<script src="face.js?v=57"></script><script src="cut.js?v=57"></script>
-<script src="fw.js?v=57"></script><script src="event.js?v=57"></script>
-<script src="mori.js?v=57"></script>
-<script src="perks.js?v=57"></script>
-<script src="duel.js?v=57"></script>
-<script src="net.js?v=57"></script>
-<script src="edit.js?v=57"></script>
-<script src="keys.js?v=57"></script>
-<script src="main.js?v=57"></script>
-<script src="rig.js?v=57"></script><script src="story.js?v=57"></script><script src="story1.js?v=57"></script>
-<script src="battle.js?v=57"></script>
-<script src="hide.js?v=57"></script>
-<script src="app.js?v=57"></script>
-<script src="shui.js?v=57"></script>
+<script src="lang.js?v=58"></script>
+<script src="assets.js?v=58"></script>
+<script src="engine.js?v=58"></script><script src="fx.js?v=58"></script>
+<script src="xmas.js?v=58"></script>
+<script src="mesh.js?v=58"></script>
+<script src="swamp.js?v=58"></script>
+<script src="castle.js?v=58"></script>
+<script src="outfit.js?v=58"></script>
+<script src="skins.js?v=58"></script>
+<script src="game.js?v=58"></script>
+<script src="skillfx.js?v=58"></script>
+<script src="friends.js?v=58"></script>
+<script src="music.js?v=58"></script>
+<script src="face.js?v=58"></script><script src="cut.js?v=58"></script>
+<script src="fw.js?v=58"></script><script src="event.js?v=58"></script>
+<script src="mori.js?v=58"></script>
+<script src="perks.js?v=58"></script>
+<script src="duel.js?v=58"></script>
+<script src="net.js?v=58"></script><script src="voice.js?v=58"></script>
+<script src="edit.js?v=58"></script>
+<script src="keys.js?v=58"></script>
+<script src="main.js?v=58"></script>
+<script src="rig.js?v=58"></script><script src="story.js?v=58"></script><script src="story1.js?v=58"></script>
+<script src="battle.js?v=58"></script>
+<script src="hide.js?v=58"></script>
+<script src="app.js?v=58"></script>
+<script src="shui.js?v=58"></script>
 </body>
 </html>
