@@ -95,14 +95,14 @@ function pickSpawns(n0) {
 }
 function newMatch(role, level, mp = null) { // mp: {me, human: {actor id: guest id, or 'L' for nobody remote}, names}
   if (props) for (const g of props.gates) if (g.open) setGate(g, false);
-  buildProps(); FX.length = 0; closeCine(); const L = LEVEL[level] || LEVEL.normal;
+  buildProps(); FX.length = 0; closeCine(); const L = LEVEL[level] || LEVEL.normal, sto = mp ? mp.story ?? null : STORY.want;
   G = { role, level, L, t: 0, left: C.matchTime, need: C.gensNeeded, powered: false, end: 0, over: null, surv: [], k: null, me: null, scratch: [], blood: [], msgs: [], traps: [], stats: { hits: 0, downs: 0, hooks: 0, gens: 0, great: 0, saves: 0, chase: 0, pallets: 0, kills: 0 }, skill: null, lasso: null, tracer: null, shake: 0, pings: [], intro: 0 };
   const skins = mp ? mp.skins || dress([]) : dress(role === 'survivor' ? [PREF.skin] : []);
-  const n0 = G.n0 = mp ? clamp(mp.n | 0 || 4, 1, 4) : botsFor(role === 'survivor' ? 1 : 0); G.need = Math.min(C.gensNeeded, n0 + 1);
+  const n0 = G.n0 = sto !== null ? 4 : mp ? clamp(mp.n | 0 || 4, 1, 4) : botsFor(role === 'survivor' ? 1 : 0); G.need = Math.min(C.gensNeeded, n0 + 1);
   const { ks, sp } = pickSpawns(n0);
   for (let i = 0; i < n0; i++) { const s = new Actor({ i, name: mp ? mp.names[i] || NAMES[i] : role === 'survivor' && i === 0 && PREF.name || NAMES[i], skin: skins[i], acc: mp ? OUTFIT.okA((mp.accs || [])[i]) : role === 'survivor' && i === 0 ? OUTFIT.okA(PREF.acc) : OUTFIT.bot(i), bot: mp ? !mp.human[i] : !(role === 'survivor' && i === 0), peer: mp && mp.human[i] !== 'L' ? mp.human[i] : null, st: { great: 0, saves: 0, stuns: 0 }, hist: [], model: SKIN.model(wear(skins[i], i)), tex: SKIN.get(wear(skins[i], i)).t, hp: 2, hooks: 0, hookT: 0, bleed: C.bleed, heal: 0, wig: 0, prot: 0, burst: 0, job: null, flee: 0, think: rnd(.3), jobT: 0, sees: 0, tries: 0, mark: 0, expo: 0 }); s.at(sp[i][0], sp[i][1]); s.a = dirTo(s, { x: 88, z: 90 }); G.surv.push(s); }
   const k = G.k = new Actor({ killer: true, name: KIT[cur.kid].name, kid: cur.kid, ks: OUTFIT.ok(mp ? mp.ks : OUTFIT.of(cur.kid)), kit: KIT[cur.kid], hide: 0, inv: 0, fast: 0, ambush: 0, bot: mp ? !mp.human[4] : role !== 'killer', peer: mp && mp.human[4] !== 'L' ? mp.human[4] : null, model: M[cur.kid], tex: texOf[cur.kid], gunCd: 6, lassoCd: 6, swing: 0, carry: null, tgt: null, seenT: -9, last: null, chaseT: 0, think: 0, aimT: 0, patrol: null, job: null, sp: 1 }); if (k.bot) k.sp = L.kSpeed * (level === 'hard' ? 1 : k.kit.ease || 1); G.mp = !!mp; G.client = !!(mp && mp.client); k.at(mapX(ks[0]), mapZ(ks[1])); k.a = dirTo(k, { x: 88, z: 90 });
-  G.me = mp ? act_(mp.me) : role === 'killer' ? k : G.surv[0]; G.me.inp = IN; dealPerks(mp ? mp.perks : { [aid(G.me)]: myPerks(G.me.killer ? 'k' : 's') }); return G;
+  G.me = mp ? act_(mp.me) : role === 'killer' ? k : G.surv[0]; G.me.inp = IN; dealPerks(mp ? mp.perks : { [aid(G.me)]: myPerks(G.me.killer ? 'k' : 's') }); if (sto !== null) STORY.rig(sto); return G;
 }
 const alive = (s) => s.mode !== 'dead' && s.mode !== 'out', standing = (s) => alive(s) && s.hp > 0 && s.mode !== 'hooked' && s.mode !== 'carried';
 const mine = (a) => G.me === a, aid = (a) => a.killer ? 4 : a.i, act_ = (i) => i === 4 ? G.k : G.surv[i];
@@ -134,7 +134,7 @@ function optionsS(s) {
   if (G.powered) for (const g of props.gates) if (!g.open && !g.shut && !gateBusy(g, s) && dist(s, g) < 2.2) o.push({ id: 'gate', p: g, d: -1, t: 'เปิดประตู' });
   for (const l of props.lockers) if (!l.who && dist(s, l) < 1.8) o.push({ id: 'locker', p: l, d: dist(s, l) + .5, t: 'ซ่อนในตู้' });
   if (props.hatch && props.hatch.open && dist(s, props.hatch) < 1.6) o.push({ id: 'hatch', d: -9, t: 'หนีลงท่อ' });
-  moreS(s, o); return o.sort((a, b) => a.d - b.d);
+  moreS(s, o); if (G.story) STORY.opts(s, o); return o.sort((a, b) => a.d - b.d);
 }
 function optionsK(k) {
   const o = []; if (busy(k)) return o; if (k.carry) { for (const h of props.hooks) if (!h.who && !(h.brk > G.t) && dist(k, h) < 2.6) return [{ id: 'hook', p: h, t: 'แขวนตะขอ' }]; return [{ id: 'release', t: 'วางลง', weak: true }]; }
@@ -161,7 +161,7 @@ function actS(s, o) {
     case 'heal': s.use = o; s.mode = 'use'; s.a = dirTo(s, p); s.sk = rnd(3.5, 6); p.healer = s; gsfx('dig.cloth', p, .75, .95); break;
     case 'gate': if (p.open || p.shut || gateBusy(p, s)) break; s.use = o; s.mode = 'use'; s.a = dirTo(s, p); gsfx('random.lever_click', p, .9, .8); break;
     case 'locker': s.inT = G.t; p.who = s; p.clip = 'open_close'; p.ct = 0; s.job = { locker: p, out: [s.x, s.z] }; s.mode = 'locker'; s.x = p.x; s.z = p.z; s.a = p.a; gsfx('random.door_close', s, .8, .9); break;
-    case 'hatch': getAway(s); break; case 'ds': strike(s); break; case 'chest': case 'cleanse': case 'self': case 'ub': startWork(s, o); break;
+    case 'st': case 'std': STORY.act(s, o); break; case 'hatch': getAway(s); break; case 'ds': strike(s); break; case 'chest': case 'cleanse': case 'self': case 'ub': startWork(s, o); break;
   }
 }
 function dropPallet(p, s) {
@@ -391,7 +391,7 @@ function setGate(g, open) { const barType = T.findIndex((t) => t.bars); const L 
 
 // ---- continuous survivor work
 function workS(s, dt) {
-  const o = s.use; if (!o || doWork(s, dt)) return; const p = o.p; if (dist(s, p) > (o.id === 'heal' ? 2.4 : 3)) return free(s);
+  const o = s.use; if (o && o.id === 'st') return STORY.work(s, dt); if (!o || doWork(s, dt)) return; const p = o.p; if (dist(s, p) > (o.id === 'heal' ? 2.4 : 3)) return free(s);
   if (o.id === 'unhook') { if (!p.who) return free(s); if (G.t >= s.until) { const v = p.who; free(s); unhook(v, s); } return; }
   if (o.id === 'repair') { if (p.done || G.powered) return free(s); p.reg = false; const n = p.users; p.prog += C.repair * Math.max(.55, 1 - (n - 1) * .15) * rate.repair(s, p) * dt; if (p.prog >= 100) genDone(p); }
   if (o.id === 'heal') { if (p.hp >= 2 || !alive(p) || p.mode === 'hooked' || p.mode === 'carried' || (p.hp && (p.speed > .5 || p.v))) { if (p.healer === s) p.healer = null; return free(s); } p.healer = s; p.heal += C.heal * rate.heal(s, p) * dt; if (p.heal >= 100) { p.heal = 0; p.hp = p.hp ? 2 : 1; p.mang = 0; p.healer = null; gsfx('random.orb', p, .9, 1.35); gsfx('random.levelup', p, .6, 1.35); s.st.saves++; return free(s); } if (Math.random() < dt * 1.2) gsfx('step.cloth', p, .5, rnd(.9, 1.1)); }
@@ -441,6 +441,7 @@ function botSurvivor(s, dt) {
   if (j.id === 'heal' && j.p.bot && j.p.hp && j.p.flee < G.t && !j.p.use && dist(s, j.p) < 14) j.p.job = { id: 'wait' }, j.p.jobT = G.t + 1; want = follow(s, j.p, dt, false, d < 22 ? k : null); if (d < 16 && !canSee(k, s) && !k.tgt) run = false; return { want, run };
 }
 function pickJob(s) {
+  if (G.story) return STORY.job(s);
   const k = G.k, o = G.surv.filter((v) => v !== s), taken = (id, p) => o.filter((v) => v.job && v.job.id === id && v.job.p === p).length + o.filter((v) => v.use && v.use.p === p && v.use.id !== 'heal' && !v.job).length;
   if (props.hatch && props.hatch.open) return { id: 'hatch', p: props.hatch };
   const hk = o.filter((v) => v.mode === 'hooked' && (dist(k, v) > 10 || v.hookT < 22)).sort((a, b) => dist(s, a) - dist(s, b))[0]; if (hk && !taken('unhook', hk.hookP) && !o.some((v) => v.bot && standing(v) && v.flee < G.t && dist(v, hk) < dist(s, hk) - 3) && (s.hp === 2 || hk.hookT < 45)) return { id: 'unhook', p: hk.hookP };
@@ -455,7 +456,7 @@ function botKiller(k, dt) {
   let want = null; if (busy(k)) return { want }; k.think -= dt; const L = G.L;
   if (k.carry) { const h = props.hooks.filter((h) => !h.who && !(h.brk > G.t)).map((h) => [dist(k, h), h]).sort((a, b) => a[0] - b[0])[0]; if (!h) return { want }; if (h[0] < 2.2) { actK(k, { id: 'hook', p: h[1] }); return { want }; } return { want: follow(k, { x: h[1].x + Math.sin(h[1].a) * 1.2, z: h[1].z + Math.cos(h[1].a) * 1.2 }, dt, true) }; }
   if (k.think <= 0) { k.think = .2; let b = null, bv = 1e9; for (const s of G.surv) { if (!standing(s) || s.mode === 'locker') continue; const d = dist(k, s); if (d > L.see || s.hid > G.t && d > 2.5 || d > 3 && inSmoke(s)) continue; const v = Math.cos(wrap(dirTo(k, s) - k.a)) > .35 || k.tgt === s || d < 5; if (!v || (d > 3 && !canSee(k, s))) continue; const q = d - (s.hp === 1 ? 5 : 0) - (k.tgt === s ? 6 : 0) + (s.prot > G.t + 1.5 ? 12 : 0); if (q < bv) { bv = q; b = s; } } if (b) { if (k.tgt !== b) { k.tgt = b; k.aimT = 0; } k.seenT = G.t; k.last = { x: b.x, y: b.y, z: b.z }; } else if (k.tgt) { if (!standing(k.tgt) || k.tgt.mode === 'locker' && G.t - k.seenT > 1.5) { k.lk = k.tgt.mode === 'locker' ? k.tgt.job.locker : null; k.tgt = null; } else if (G.t - k.seenT < 2.2 && k.tgt.speed > 4) k.last = { x: k.tgt.x, y: k.tgt.y, z: k.tgt.z }; else if (G.t - k.seenT > 5) k.tgt = null; } }
-  const dn = G.surv.filter((s) => s.hp === 0 && alive(s) && s.mode === 'free' && !(s.until > G.t)).sort((a, b) => dist(k, a) - dist(k, b))[0]; if (dn && (!k.tgt || dist(k, k.tgt) > 7 || dist(k, dn) < 4)) { if (dist(k, dn) < 1.8) { const v = moriOption(k); actK(k, v && (G.surv.filter(alive).length === 1 || Math.random() < .6) ? { id: 'mori', p: v } : { id: 'pickup', p: dn }); } else want = follow(k, dn, dt, true); return { want }; }
+  const dn = G.story ? null : G.surv.filter((s) => s.hp === 0 && alive(s) && s.mode === 'free' && !(s.until > G.t)).sort((a, b) => dist(k, a) - dist(k, b))[0]; if (dn && (!k.tgt || dist(k, k.tgt) > 7 || dist(k, dn) < 4)) { if (dist(k, dn) < 1.8) { const v = moriOption(k); actK(k, v && (G.surv.filter(alive).length === 1 || Math.random() < .6) ? { id: 'mori', p: v } : { id: 'pickup', p: dn }); } else want = follow(k, dn, dt, true); return { want }; }
   const s = k.tgt; if (s) {
     const d = dist(k, s), los = d < 2 || canSee(k, s), to = d < .7 ? k.a : dirTo(k, s); if (d < 1.3 && s.prot > G.t) { k.face = to; return { want: null }; } // right on top of someone it cannot hit yet: hold still instead of spinning
     if (!los) k.goT = G.t + .5; const open_ = los && !(k.goT > G.t); // after a corner, keep to the path for half a second
@@ -494,7 +495,7 @@ function stepActor(a, dt, want, sp) {
 }
 const HOLD_K = ['mori', 'pickup', 'hook', 'break', 'kick', 'vault', 'search', 'leap'], SLOW_K = { crouch: .12, leap: 0, mori: 0, stun: 0, pickup: 0, hook: 0, break: 0, kick: 0, vault: 0, search: 0, wipe: C.kWipe, miss: C.kMiss, skill: C.kSkill, aim: C.kSkill };
 function moveKiller(k, dt) {
-  if (DUEL.in(k)) return G.client && DUEL.client(dt);
+  if (DUEL.in(k)) return G.client && DUEL.client(dt); if (G.story && STORY.still()) { k.speed = 0; k.mv = lerp(k.mv, 0, .3); return; }
   if (k.mode === 'pounce' && busy(k)) { if (k.pa === undefined || k.pa === null) k.pa = k.a; const to = k.bot ? (k.tgt ? dirTo(k, k.tgt) : k.a) : k.inp.yaw; const oa = k.kid === 'oath'; k.pa += wrap(to - k.pa) * Math.min(1, dt * (oa ? 1.5 : k.bot ? 2.4 : 3.6)); k.a = k.pa; k.speed = Math.max(k.speed, 7); stepActor(k, dt, k.pa, oa ? OA.v : 9.5); return; } k.pa = null;
   const r = k.bot ? botKiller(k, dt) : { want: wantOf(k.inp) }; let sp = C.kRun * k.sp; if (!k.bot && k.inp.y < -.2) sp = C.kWalk * .8; if (G.t < k.fast) sp *= 1.08; if (k.kit.pace && !k.carry) sp *= k.kit.pace; if (r.slow) sp *= r.slow; if (G.t < k.slowT) sp *= .55; if (k.carry) sp = C.kCarry + (has(k, 'agitation') ? .85 : 0); const mo = busy(k) ? k.mode : '', T0 = SLOW_K[mo];
   if (T0 !== undefined) sp = mo === 'crouch' && k.kid === 'oath' ? 3 : T0; else if (k.swing) { sp = C.kLunge; r.want = k.bot && k.tgt ? dirTo(k, k.tgt) : k.a; } else if (k.chaseT > C.bloodlust[0]) sp += k.chaseT > C.bloodlust[2] ? .6 : k.chaseT > C.bloodlust[1] ? .43 : .21; if (k.bot && T0 !== undefined && r.want === null && sp > 0 && k.dir !== undefined) r.want = k.dir;
@@ -527,7 +528,7 @@ function unwedge(a) { // anyone who ends up a little inside a wall is put back o
 const sendSkill = (r) => { G.skill = null; if (G.client) NET.act({ t: 'k', r }); else skillResult(G.me, r); };
 function step(dt) {
   const g = G, k = g.k; passTime(dt); if ((g.uw = (g.uw || 0) + 1) % 12 === 0) for (const a of [k, ...g.surv]) unwedge(a);
-  if (g.duel) return DUEL.step(dt);
+  if (g.duel) return DUEL.step(dt); if (g.story && STORY.step(dt)) return;
   if (k.until && g.t >= k.until) { k.until = 0; if (k.v) { k.x = k.v.x1; k.z = k.v.z1; k.gy = groundAt(k.x, k.z, (k.v.y1 ?? GY) + .5); k.y = k.gy; k.v = null; k.path = null; } finishK(k); }
   if (k.peer) moveRemote(k, dt); else moveKiller(k, dt); resolveSwing(k); tickLasso(dt); tickPower(dt); tickPerks(dt); for (const p of props.gens) p.users = 0; for (const s of g.surv) if (s.use && s.use.id === 'repair') s.use.p.users++;
   let chase = false;
@@ -545,7 +546,7 @@ function step(dt) {
   for (const p of props.gens) { if (p.reg && !(p.blk > g.t)) { p.prog -= C.regress * dt; if (p.prog <= 0) { p.prog = 0; p.reg = false; } } if (!(['skillcheck_fail', 'damaged_kick'].includes(p.clip) && p.ct < 1.1)) p.clip = p.done ? 'running' : p.users ? 'repair_fast' : p.reg ? 'regress' : 'idle'; }
   for (const p of props.pallets) { if (p.st === 1 && p.t > .5 && p.clip === 'drop') p.clip = 'idle_down'; if (p.busy && k.mode !== 'break') p.busy = 0; } for (const l of props.lockers) if (l.clip !== 'idle' && l.clip !== 'occupied' && l.ct > (l.clip === 'killer_search' ? 1.15 : .75)) l.clip = l.who ? 'occupied' : 'idle'; for (const s of g.surv) if (s.use && s.use.id === 'gate') s.use.p.users = g.t;
   propLife(dt);
-  const live = g.surv.filter(alive); DUEL.ask(dt); if (g.duel) return;
+  const live = g.surv.filter(alive); if (g.story) return; DUEL.ask(dt); if (g.duel) return;
   if (g.end && g.t > g.end || g.left <= 0) for (const s of live) die(s); if (!g.over && !g.surv.some(alive)) g.over = g.t; if (!g.over && !g.mp && g.role === 'survivor' && !alive(g.me)) g.over = g.t;
 }
 function vaultMove(a, dt) { const v = a.v; v.t = Math.min(1, v.t + dt / v.d); const u = v.arc > 2 || v.lin ? v.t : v.t * v.t * (3 - 2 * v.t); a.x = lerp(v.x0, v.x1, u); a.z = lerp(v.z0, v.z1, u); a.y = lerp(v.y0, v.y1 ?? GY, v.t) + (v.arc > 2 ? hop(v.t) : Math.sin(Math.PI * v.t)) * v.arc; a.gy = a.y; a.speed = 0; }
@@ -553,6 +554,6 @@ const baseClip = (a) => a.bc = pickClip(a, a.bc || '');
 function pickClip(a, was) { // each pace is kept a little past its limit, so nobody flickers between two of them
   if (DUEL.in(a)) return DUEL.base(a, was); const go = /walk|run|crawl/.test(was) ? .3 : .6, fast = /run/.test(was) ? -.5 : .3;
   if (a.killer) { if (a.carry) return a.mv > go ? 'carry_walk' : 'carry_idle'; return a.mv < go ? 'idle' : a.mv > 3 + fast ? 'run' : 'walk'; }
-  if (a.mode === 'hooked') return 'hooked'; if (a.mode === 'carried') return 'carried'; if (a.hp === 0) return a.healer ? 'downed_being_healed' : a.mv > .2 ? 'downed_crawl' : 'downed_idle'; if (a.use) return a.use.id === 'med' || a.use.id === 'self' ? 'being_healed' : a.use.id === 'cleanse' ? 'cleanse_totem' : ['chest', 'saw', 'pal', 'key'].includes(a.use.id) ? 'repair' : a.use.id === 'repair' ? 'repair' : a.use.id === 'heal' ? 'heal_other' : 'open_gate'; if (a.healer) return 'being_healed'; const v = a.mv; if (a.sneak) return v > go * .7 ? 'sneak_walk' : 'sneak_idle';
+  if (a.use && a.use.id === 'st' && a.use.p && a.hp) return 'repair'; if (a.mode === 'hooked') return 'hooked'; if (a.mode === 'carried') return 'carried'; if (a.hp === 0) return a.healer ? 'downed_being_healed' : a.mv > .2 ? 'downed_crawl' : 'downed_idle'; if (a.use) return a.use.id === 'med' || a.use.id === 'self' ? 'being_healed' : a.use.id === 'cleanse' ? 'cleanse_totem' : ['chest', 'saw', 'pal', 'key'].includes(a.use.id) ? 'repair' : a.use.id === 'repair' ? 'repair' : a.use.id === 'heal' ? 'heal_other' : 'open_gate'; if (a.healer) return 'being_healed'; const v = a.mv; if (a.sneak) return v > go * .7 ? 'sneak_walk' : 'sneak_idle';
   if (a.hp === 1) return v < go ? 'injured_idle' : v > 3 + fast ? 'injured_run' : 'injured_walk'; return v < go ? 'idle_tense' : v > 4.1 + (fast < 0 ? -.3 : .1) ? (a.flee > G.t && dist(a, G.k) < (was === 'run_lookback' ? 10 : 7) && a.bot ? 'run_lookback' : 'run') : 'walk';
 }

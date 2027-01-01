@@ -130,18 +130,19 @@ function moveBody(a, dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz
 
 // ------------------------------------------------------------------ GL
 let gl, cv; let FOG0 = 14, FOG1 = 66; /* each map sets how far you can see */ const FOG = [.18, .102, .049], SKYL = .95, MS = .9375 / 16;
+const TOD = { sk: [1, 1, 1], top: [.018, .02, .034], st: 1, sun: [0, 0, 0], sd: [.6, .18, .78], lz: [-1e4, 1e4, 1] }, TOD0 = JSON.stringify(TOD); // night unless the story says otherwise
 const prog = {};
 function mk(name, vs, fs) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;\n' + s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(name + gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(name + gl.getProgramInfoLog(p));
   const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } prog[name] = { p, u };
 }
-const LIGHT = `vec3 lit(float b,float s){b/=15.;s/=15.;float lb=b/(4.-3.*b),sb=s/(4.-3.*s)*${SKYL.toFixed(2)};return min(vec3(1.),lb*vec3(1.12,.963,.739)+sb*vec3(.86,.92,1.06)+.05);}`;
+const LIGHT = `uniform vec3 skyk;vec3 lit(float b,float s){b/=15.;s/=15.;float lb=b/(4.-3.*b),sb=s/(4.-3.*s)*${SKYL.toFixed(2)};return min(vec3(1.),lb*vec3(1.12,.963,.739)+sb*vec3(.86,.92,1.06)*skyk+.05);}`;
 const FOGF = `uniform vec3 fogc;uniform vec2 fogr;float fogk(float d){return clamp((d-fogr.x)/(fogr.y-fogr.x),0.,1.);}`;
 function initGL(canvas) {
   cv = canvas; gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
-  mk('world', `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 s;uniform mat4 vp;uniform vec3 eye;uniform vec4 pl[4];uniform vec3 pc[4];out vec3 uv;out vec3 c;out float d;out vec2 wp;${LIGHT}
-void main(){vec3 w=p.xyz/64.;wp=w.xz;gl_Position=vp*vec4(w,1.);uv=vec3(q.xy/16.,p.w);vec3 l=lit(q.z/16.,q.w/16.);for(int i=0;i<4;i++){float k=max(0.,1.-distance(w,pl[i].xyz)/max(pl[i].w,.01));l+=pc[i]*k*k;}c=s.y>.5?vec3(1.05):min(l,vec3(1.35))*s.x;d=distance(w,eye);}`,
+  mk('world', `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 s;uniform mat4 vp;uniform vec3 eye,lz;uniform vec4 pl[4];uniform vec3 pc[4];out vec3 uv;out vec3 c;out float d;out vec2 wp;${LIGHT}
+void main(){vec3 w=p.xyz/64.;float lk=w.z>lz.x&&w.z<lz.y?1.:lz.z;wp=w.xz;gl_Position=vp*vec4(w,1.);uv=vec3(q.xy/16.,p.w);vec3 l=lit(q.z/16.*lk,q.w/16.);for(int i=0;i<4;i++){float k=max(0.,1.-distance(w,pl[i].xyz)/max(pl[i].w,.01));l+=pc[i]*k*k;}c=s.y>.5?vec3(.12+.93*lk):min(l,vec3(1.35))*s.x;d=distance(w,eye);}`,
     `uniform sampler2DArray t;uniform float cut;uniform vec3 hole;in vec3 uv;in vec3 c;in float d;in vec2 wp;out vec4 o;${FOGF}void main(){vec4 x=texture(t,uv);if(x.a<cut||distance(wp,hole.xy)<hole.z)discard;o=vec4(mix(x.rgb*c,fogc,fogk(d)),1.);}`);
   mk('model', `layout(location=0)in vec4 p;layout(location=1)in vec2 q;layout(location=2)in vec4 n;uniform mat4 vp;uniform vec4 m[2];uniform vec4 B[114];uniform vec3 eye;out vec2 uv;out float sh;out float d;out float rim;
 vec3 ry(vec3 v){return vec3(m[1].x*v.x+m[1].y*v.z,v.y,-m[1].y*v.x+m[1].x*v.z);}
@@ -151,9 +152,9 @@ gl_Position=vp*vec4(w,1.);uv=q;sh=min(1.,.45+.6*(max(0.,dot(k,vec3(.162,.81,-.56
   mk('quad', `layout(location=0)in vec3 p;layout(location=1)in vec2 q;layout(location=2)in vec4 c;uniform mat4 vp;uniform vec3 eye;out vec2 uv;out vec4 k;out float d;void main(){gl_Position=vp*vec4(p,1.);uv=q;k=c;d=distance(p,eye);}`,
     `uniform sampler2D t;in vec2 uv;in vec4 k;in float d;out vec4 o;${FOGF}void main(){vec4 x=texture(t,uv);float a=x.a*k.a*(1.-fogk(d));o=vec4(x.rgb*k.rgb*a,k.r>1.001?0.:a);}`);
   mk('sky', `out vec2 s;void main(){s=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(s,.99999,1.);}`,
-    `uniform vec3 f,r,u;uniform sampler2D mt;uniform vec3 fogc;in vec2 s;out vec4 o;void main(){vec3 d=normalize(f+r*s.x+u*s.y);float g=d.y<0.?1.:exp(-d.y*5.5);vec3 c=mix(vec3(.018,.02,.034),fogc,g);
-if(d.y>.03){vec2 q=floor(d.xz/(abs(d.y)+.35)*130.);float h=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);if(h>.996)c+=vec3(.42)*fract(h*913.)*min(1.,d.y*4.);}
-vec3 m=normalize(vec3(.55,.5,-.6));float k=dot(d,m);if(k>.9){vec3 mr=normalize(vec3(m.z,0.,-m.x)),mu=cross(m,mr);vec2 e=vec2(dot(d,mr),dot(d,mu))/k/.12;if(abs(e.x)<1.&&abs(e.y)<1.){vec3 x=texture(mt,e*.5+.5).rgb;c+=x*.9;}c+=vec3(.10,.09,.08)*pow(max(0.,(k-.9)*10.),3.);}o=vec4(c,1.);}`);
+    `uniform vec3 f,r,u;uniform sampler2D mt;uniform vec3 fogc,top,sun,sd;uniform float st;in vec2 s;out vec4 o;void main(){vec3 d=normalize(f+r*s.x+u*s.y);float g=d.y<0.?1.:exp(-d.y*5.5);vec3 c=mix(top,fogc,g);if(sun.r>0.){float z=max(0.,dot(d,normalize(sd)));c+=sun*(pow(z,900.)*3.+pow(z,40.)*.35+pow(z,6.)*.16);}
+if(d.y>.03&&st>0.){vec2 q=floor(d.xz/(abs(d.y)+.35)*130.);float h=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);if(h>.996)c+=st*vec3(.42)*fract(h*913.)*min(1.,d.y*4.);}
+vec3 m=normalize(vec3(.55,.5,-.6));float k=dot(d,m);if(k>.9&&st>.02){vec3 mr=normalize(vec3(m.z,0.,-m.x)),mu=cross(m,mr);vec2 e=vec2(dot(d,mr),dot(d,mu))/k/.12;if(abs(e.x)<1.&&abs(e.y)<1.){vec3 x=texture(mt,e*.5+.5).rgb;c+=x*.9*st;}c+=st*vec3(.10,.09,.08)*pow(max(0.,(k-.9)*10.),3.);}o=vec4(c,1.);}`);
 }
 const tex2D = (img, near = true, mip = false) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); return t; };
 let tileTex, fxTex, fxSheet, moonTex; async function addFire(src) { if (!src || fxSheet.fire) return; fxSheet.fire = true; const im = await loadImg(src); for (let i = 0; i < 8; i++) fxSheet.x.drawImage(im, i * 16, 0, 16, 16, 384 + i * 64, 0, 64, 64); fxSheet.put(); }
@@ -277,7 +278,7 @@ function setCam() { // yaw: direction (sin, cos); pitch: positive looks down
 function project(x, y, z) { const m = cam.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5, .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5, w]; }
 const seen = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); if (d < r + 2) return true; if (d > FOG1 + r) return false; const h = Math.hypot(cam.f[0], cam.f[2]) || 1, w = Math.atan(cam.th * Math.max(1, cam.as) * (1 + Math.abs(cam.sx))) + .25, a = Math.acos(clamp((dx * cam.f[0] + dz * cam.f[2]) / (d * h), -1, 1)); return a < w + Math.asin(Math.min(1, r / d)) || Math.abs(cam.pitch) > .7; };
 const lights = []; // {x,y,z,r,c:[r,g,b]}
-const use = (n) => { const p = prog[n]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.vp, false, cam.vp); if (p.u.eye) gl.uniform3f(p.u.eye, cam.x, cam.y, cam.z); if (p.u.fogc) gl.uniform3fv(p.u.fogc, FOG); if (p.u.fogr) gl.uniform2f(p.u.fogr, FOG0, FOG1); return p.u; };
+const use = (n) => { const p = prog[n]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.vp, false, cam.vp); if (p.u.eye) gl.uniform3f(p.u.eye, cam.x, cam.y, cam.z); if (p.u.fogc) gl.uniform3fv(p.u.fogc, FOG); if (p.u.fogr) gl.uniform2f(p.u.fogr, FOG0, FOG1); if (p.u.skyk) gl.uniform3fv(p.u.skyk, TOD.sk); if (p.u.lz) gl.uniform3fv(p.u.lz, TOD.lz); return p.u; };
 let PACK = null; // a Java shader pack that takes over the drawing (shader.js)
 function drawWorld() {
   if (PACK) return PACK.begin();
@@ -287,8 +288,8 @@ function drawWorld() {
   gl.uniform1f(u.cut, .4); if (hole) gl.uniform3fv(u.hole, hole); // plants step aside for a mori camera
   gl.disable(gl.CULL_FACE); for (const c of vis) if (c.n2) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n2, c.it, c.n1 * c.ib); }
 }
-function drawSky() { if (PACK) return; gl.disable(gl.CULL_FACE); gl.depthMask(false); const p = prog.sky; gl.useProgram(p.p); const k = cam.th * cam.as; gl.uniform3fv(p.u.f, cam.f.map((v, i) => v - cam.r[i] * k * cam.sx - cam.u[i] * cam.th * cam.sy)); gl.uniform3fv(p.u.r, cam.r.map((v) => v * k)); gl.uniform3fv(p.u.u, cam.u.map((v) => v * cam.th)); gl.uniform3fv(p.u.fogc, FOG); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moonTex); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
-const lit = (x, y, z) => { const q = lightAt(x, y, z), b = q[0] / 15, s = q[1] / 15, lb = b / (4 - 3 * b), sb = s / (4 - 3 * s) * SKYL, o = [lb * 1.12 + sb * .86 + .05, lb * .963 + sb * .92 + .05, lb * .739 + sb * 1.06 + .05]; for (const l of lights) { const k = Math.max(0, 1 - Math.hypot(x - l.x, y - l.y, z - l.z) / l.r); for (let i = 0; i < 3; i++) o[i] += l.c[i] * k * k; } return o.map((v) => Math.min(1.25, v)); };
+function drawSky() { if (PACK) return; gl.disable(gl.CULL_FACE); gl.depthMask(false); const p = prog.sky; gl.useProgram(p.p); const k = cam.th * cam.as; gl.uniform3fv(p.u.f, cam.f.map((v, i) => v - cam.r[i] * k * cam.sx - cam.u[i] * cam.th * cam.sy)); gl.uniform3fv(p.u.r, cam.r.map((v) => v * k)); gl.uniform3fv(p.u.u, cam.u.map((v) => v * cam.th)); gl.uniform3fv(p.u.fogc, FOG); gl.uniform3fv(p.u.top, TOD.top); gl.uniform3fv(p.u.sun, TOD.sun); gl.uniform3fv(p.u.sd, TOD.sd); gl.uniform1f(p.u.st, TOD.st); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, moonTex); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
+const lit = (x, y, z) => { const q = lightAt(x, y, z), b = q[0] / 15 * (z > TOD.lz[0] && z < TOD.lz[1] ? 1 : TOD.lz[2]), s = q[1] / 15, lb = b / (4 - 3 * b), sb = s / (4 - 3 * s) * SKYL, k_ = TOD.sk, o = [lb * 1.12 + sb * .86 * k_[0] + .05, lb * .963 + sb * .92 * k_[1] + .05, lb * .739 + sb * 1.06 * k_[2] + .05]; for (const l of lights) { const k = Math.max(0, 1 - Math.hypot(x - l.x, y - l.y, z - l.z) / l.r); for (let i = 0; i < 3; i++) o[i] += l.c[i] * k * k; } return o.map((v) => Math.min(1.25, v)); };
 function drawModel(m, tex, o, x, y, z, a, opt = {}) { // call between beginModels/end
   if (PACK) return PACK.model(m, tex, o, x, y, z, a, opt);
   const u = prog.model.u; gl.uniform4fv(u.m, [x, y, z, MS * (opt.s || 1), Math.cos(a), Math.sin(a), 0, 0]); gl.uniform4fv(u.B, o); gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(m.vao);
