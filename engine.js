@@ -252,14 +252,14 @@ class Model {
     for (const [f, l] of G_) { const A0 = Math.max(0, f - 2), B0 = Math.min(n - 1, l + 3); for (let i = A0 + 1; i < B0; i++) { let u = (i - A0) / (B0 - A0); u = u * u * (3 - 2 * u); for (let c = 0; c < S; c++) m[i * S + c] = m[A0 * S + c] + (m[B0 * S + c] - m[A0 * S + c]) * u; } } return G_;
   }
 }
-const BLOW = .36; // where in the attack clip the blade has gone through
+const BLOW = .36, BLOW_ = [BLOW, 1.8]; // where in the attack clip the blade has gone through
 class Pose { // plays one clip at a time and cross-fades from whatever was showing
   constructor(m) { this.m = m; this.o = new Float32Array(m.nb * 12); this.f = new Float32Array(m.nb * 12); this.clip = ''; this.t = 0; this.bl = 1; this.act = null; this.seq = 0; }
-  play(clip, dur, rate = 1) { const o = this.act; this.act = { clip, dur: dur || this.m.an[clip].dur / rate, t: 0, rate }; if ((clip === 'attack_wipe' || clip === 'attack_miss') && o && o.clip === 'attack' && o.t < BLOW) this.act.pre = o.t; this.seq++; } // one-shot over the base loop
+  play(clip, dur, rate = 1) { const o = this.act; this.act = { clip, dur: dur || this.m.an[clip].dur / rate, t: 0, rate }; if ((clip === 'attack_wipe' || clip === 'attack_miss') && o && o.clip === 'attack' && o.t < (this.m.blow ? this.m.blow[0] : BLOW)) this.act.pre = o.t; this.seq++; } // one-shot over the base loop
   follow() { const a = this.act; if (a && this.m.an.attack) { a.fo = 1; if (a.pre === undefined) a.pre = .04; } } // a blow that lands at once is still seen all the way through
   stop() { this.act = null; this.seq++; }
-  update(dt, base, rate = 1) {
-    this.t += dt * rate; if (this.act) { this.act.t += dt; if (this.act.pre < BLOW) { this.act.pre += dt * 1.8; this.act.off = this.act.t; } if (this.act.t >= this.act.dur) this.act = null; }
+  update(dt, base, rate = 1) { const [BLOW, QUICK] = this.m.blow || BLOW_;
+    this.t += dt * rate; if (this.act) { this.act.t += dt; if (this.act.pre < BLOW) { this.act.pre += dt * QUICK; this.act.off = this.act.t; } if (this.act.t >= this.act.dur) this.act = null; }
     const pre = this.act && this.act.pre < BLOW, c = pre ? 'attack' : this.act ? this.act.clip : base, id = pre ? 'blow' : this.act || base; if (pre && this.clip === 'attack' && this.id !== base) this.id = id; if (id !== this.id) { this.f.set(this.o); this.bl = this.id === undefined ? 1 : 0; this.id = id; if (!this.act && this.base !== base) { const o = this.m.an[this.base], w = this.m.an[base]; this.t = o && w && o.loop && w.loop && /walk|run/.test(this.base) && /walk|run/.test(base) ? this.t % o.dur / o.dur * w.dur : 0; } if (!this.act) this.base = base; this.clip = c; }
     this.m.sample(c, pre ? this.act.pre : this.act ? (this.act.t - (this.act.off || 0)) * this.act.rate : this.t, this.o); if (this.bl < 1) { this.bl = Math.min(1, this.bl + dt / .14); const u = this.bl * this.bl * (3 - 2 * this.bl); for (let i = 0; i < this.o.length; i++) this.o[i] = this.f[i] + (this.o[i] - this.f[i]) * u; }
   }

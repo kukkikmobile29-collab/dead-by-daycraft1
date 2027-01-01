@@ -22,7 +22,7 @@ async function loadMap(id, bar) { // swaps the whole map: blocks, light, texture
   meshNear(MENU.x + Math.sin(MENU.a + Math.PI) * 14, MENU.z + Math.cos(MENU.a + Math.PI) * 14, 27); buildProps(); cur.map = id; await bar(100);
 }
 const waking = {}; const wake = (id) => waking[id] || (waking[id] = (async () => { await kidFile(id); const [d, img] = await Promise.all([unpackModel(window.KILLERS[id]), loadImg(window.KILLERS[id].tex)]); d.img = img; SW.load(window.KILLERS[id]); if (id === 'suit_axe') faceSkin(d); M[id] = new Model(d); M[id].calm('idle'); if (id === 'yule_man') M[id].ease('run', [['waist', 'rightLeg', 'rightShin', 'rightFoot'], ['waist', 'leftLeg', 'leftShin', 'leftFoot']]); // its thigh used to overshoot for one frame in every stride
-  M[id].eyes = d.eyes; texOf[id] = tex2D(img, id === 'hollow' || id === 'suit_axe', true); })().catch((e) => { delete waking[id]; throw e; }));
+  M[id].eyes = d.eyes; if (id === 'oath') M[id].blow = [.35, 1.3]; texOf[id] = tex2D(img, id === 'hollow' || id === 'suit_axe', true); })().catch((e) => { delete waking[id]; throw e; }));
 async function loadKiller(id, bar) { if (!M[id]) { await bar(30, 'กำลังปลุก ' + KIT[id].name); await wake(id); } cur.kid = id; }
 let busyLoad = 0, queue = Promise.resolve();
 const overlay = (s, p) => { show($('load'), !!s); if (s) { $('lt').textContent = s; $('lb').style.width = (p ?? 100) + '%'; } };

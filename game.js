@@ -200,7 +200,7 @@ function finishK(k) { // when a locked action ends
   if (m === 'kick' && !p.done) { p.prog = Math.max(0, p.prog - onKick(k, p)); p.reg = p.prog > 0; p.clip = 'damaged_kick'; p.ct = 0; gsfx('random.anvil_land', p, 1, .48, 24); gsfx('random.break', p, .9, .68); gburst(20, p.x, p.y + 1, p.z, 'ember'); for (const s of G.surv) if (s.use && s.use.p === p) free(s); }
   if (m === 'search') { const v = p.who; if (v) { p.who = null; v.x = v.job.out[0]; v.z = v.job.out[1]; v.job = null; v.hp = 0; v.mode = 'carried'; k.carry = v; v.wig = 0; say('เจอ ' + v.name + ' ในตู้!', 'k'); gsfx('mob.endermen.scream', p, .9, .9); } else tell(k, 'ตู้ว่าง'); }
 }
-function attack(k) { if (busy(k) || k.swing || k.cd > G.t) return; k.swing = G.t + C.swing + lunge(k); k.pose.play('attack', .85); k.hitDone = false; gsfx('mob.skeleton.hurt', k, .3, .58); }
+function attack(k) { if (busy(k) || k.swing || k.cd > G.t) return; k.swing = G.t + C.swing + lunge(k); k.pose.play('attack', .85); k.hitDone = false; if (k.kid === 'oath') { k.swAt = G.t + .17; gsfx('oath.swing', k, 1, .72, 26); gsfx('oath.plate', k, .5, .6, 20); } else gsfx('mob.skeleton.hurt', k, .3, .58); }
 // Where a guest playing the killer saw this survivor when they pressed, and only there: no hits on places somebody already left
 function seenAt(k, s) { if (!k.peer || !(k.lag > .02) || !s.hist.length) return s; const t = G.t - k.lag; for (const q of s.hist) if (q.t <= t) return q; return s.hist[s.hist.length - 1]; }
 // The same swing for every killer: three blocks from body to body, .62 to each side up close and .85 at arm's length, and nothing behind
@@ -212,9 +212,9 @@ function canReach(k, q, s) {
   return true;
 }
 function resolveSwing(k) {
-  if (!k.swing) return; let hit = null, best = 9;
+  if (!k.swing || k.kid === 'oath' && G.t < k.swAt) return; let hit = null, best = 9; // the great swords have to come down first
   for (const s of G.surv) { if (!standing(s) || s.prot > G.t || s.mode === 'locker' || Math.abs(s.y - k.y) > 1.7) continue; const q = seenAt(k, s), sc = inSwing(k, q); if (sc < best && canReach(k, q, s) && (q === s || canReach(k, s, s))) { best = sc; hit = s; } }
-  if (hit) { k.swing = 0; const hw = hurt(hit, null, true); if (k.mode === 'stun') return; reveal(k); k.chaseT = 0; const t = k.carry ? 1 : wipeT(G.t < k.ambush ? C.wipe * .75 : C.wipe); if (G.t < k.ambush) tell(k, 'Shadow Strike! ปาดเลือดไวขึ้น', 'good'); k.ambush = 0; lock(k, 'wipe', t, 'attack_wipe'); k.pose.act.dur = t; k.pose.follow(); } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : missT(C.missCd); lock(k, 'miss', t, 'attack_miss'); }
+  if (hit) { k.swing = 0; const hw = hurt(hit, null, true); if (k.mode === 'stun') return; reveal(k); k.chaseT = 0; const t = k.carry ? 1 : wipeT(G.t < k.ambush ? C.wipe * .75 : C.wipe); if (G.t < k.ambush) tell(k, 'Shadow Strike! ปาดเลือดไวขึ้น', 'good'); k.ambush = 0; if (k.kid === 'oath') chop(k, 1); lock(k, 'wipe', t, 'attack_wipe'); k.pose.act.dur = t; k.pose.follow(); } else if (G.t >= k.swing) { k.swing = 0; const t = k.carry ? 1 : missT(C.missCd); lock(k, 'miss', t, 'attack_miss'); if (k.kid === 'oath') chop(k, 0); }
 }
 const reveal = (k) => { k.hide = k.inv = k.fast = 0; };
 function shoot(k, err = 0) { // draw and aim first, the shot goes off when the aim ends
@@ -356,6 +356,7 @@ function sealDown(k) { // it opens a little ahead of somebody who runs in a stra
 // ---- the Oathbreaker: a walk straight through people with both blades turning, and a burning crack in the ground
 const OA = { v: 9.6, T: .95, r: 2.1, far: 15, run: 26, w: 1.0, hold: 6 };
 const smash = (p) => { p.st = 2; p.t = 0; p.clip = 'break'; p.ob.on = false; gsfx('random.break', p, 1, .72, 24); gburst(26, p.x, p.y + .5, p.z, 'debris'); };
+function chop(k, n) { xs('chop', k.x, k.y, k.z, k.a, n); gsfx(n ? 'oath.hit' : 'oath.stab', k, n ? 1 : .6, n ? .7 : 1.1, 26); to(k, { sh: n ? .4 : .22 }); }
 function storm(k) { if (busy(k) || k.swing || k.gunCd > 0 || k.carry) return false; reveal(k); k.gunCd = k.kit.cd[0]; lock(k, 'crouch', .5, 'storm_in'); k.pose.act.dur = .6; k.job = { id: 'storm' }; gsfx('oath.roar', k, .8, .8, 30); gsfx('oath.draw', k, .9, .7, 24); xs('stormin', k.x, k.y, k.z); return true; }
 function stormGo(k) { lock(k, 'pounce', OA.T, 'storm'); k.pose.act.dur = OA.T + .12; k.job = { id: 'storm', hit: new Set(), n: 0 }; k.pa = k.a; gsfx('oath.spin', k, 1, 1.05, 34); gsfx('oath.swing', k, 1, .8, 30); xs('storm', k.x, k.y, k.z, k.a, OA.T); }
 function stormEnd(k, o) { const n = o.n; lock(k, n ? 'wipe' : 'miss', n ? 1.5 : 1.0, 'storm_out'); k.pose.act.dur = 1.2; if (!n) tell(k, 'พายุดาบพลาด'); else k.chaseT = 0; gsfx('oath.plate', k, .8, .8, 20); }
