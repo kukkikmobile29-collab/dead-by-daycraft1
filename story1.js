@@ -40,7 +40,7 @@ const dust = (x, y, z) => { VX.puff(4, x, y, z, { c: [.55, .46, .36], s: .1, s1:
 const S_ = (id, v = 1, p = 1) => () => sfx(id, null, v, p);
 
 // ================================================================= prologue
-const SEAT = [[86.5, 88.35, 0], [86.5, 91.65, 180], [90.5, 88.35, 0], [90.5, 91.65, 180]], LZ = (a, b, k) => { TOD.lz[0] = a; TOD.lz[1] = b; TOD.lz[2] = k; };
+const SEAT = [[86.5, 88.76, 0], [86.5, 91.24, 180], [90.5, 88.76, 0], [90.5, 91.24, 180]], LZ = (a, b, k) => { TOD.lz[0] = a; TOD.lz[1] = b; TOD.lz[2] = k; };
 const outside = (dt, v = 15) => { if (Math.random() < dt * 26) for (const s of [-1, 1]) { const x = 88.5 + s * rnd(6.5, 13); fx({ x, y: rnd(1, 7), z: cam.z + rnd(6, 30), vx: 0, vy: 0, vz: -v, g: 0, life: 2.6, s: rnd(.8, 1.6), s1: rnd(1.8, 3), c: FOG.map((q) => q * 1.9 + .02), a: .28, k: 'smoke' }); } };
 const clack = { t: 0 }, rails = (dt) => { clack.t -= dt; if (clack.t < 0) { clack.t = 1.15; for (const d of [0, 130, 420, 550]) setTimeout(() => { if (STORY.S && STORY.S.ch === 0) sfx('step.stone', null, .5, .5); }, d); } };
 const BAGS = [[86.6, 87.2], [91.6, 87.2], [86.6, 93.2], [91.6, 93.2], [91.9, 95.6]];
