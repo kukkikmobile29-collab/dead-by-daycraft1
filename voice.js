@@ -34,12 +34,13 @@ const VOICE = {
   },
   // ---- one connection for each friend. The lower number in the room always calls, so two calls never meet
   make(id, call) {
-    this.drop(id); const o = NET.peer && NET.peer.options, pc = new RTCPeerConnection((o && o.config) || { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }), p = { pc, q: [], rd: false, tx: null, au: null, lv: 0, sp: 0, t: performance.now() }; this.P.set(id, p); const mine = () => this.P.get(id) === p;
-    pc.onicecandidate = (e) => { if (e.candidate && mine()) this.send(id, { k: 'c', v: JSON.stringify(e.candidate) }); };
+    this.drop(id); const o = NET.peer && NET.peer.options, pc = new RTCPeerConnection((o && o.config) || { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }), p = { pc, q: [], rd: false, tx: null, au: null, lv: 0, sp: 0, t: performance.now(), id }; this.P.set(id, p); const mine = () => this.P.get(p.id) === p;
+    pc.onicecandidate = (e) => { if (e.candidate && mine()) this.send(p.id, { k: 'c', v: JSON.stringify(e.candidate) }); };
     pc.ontrack = (e) => { if (!mine()) return; const a = p.au = p.au || new Audio(); a.playsInline = true; a.srcObject = new MediaStream([e.track]); p.rx = e.receiver; a.volume = 0; if (this.by === 'out' && this.sink) a.setSinkId(this.sink).catch(() => {}); this.play(p); };
-    pc.onconnectionstatechange = () => { if (!mine()) return; if (pc.connectionState === 'connected') this.tries.delete(id); if (pc.connectionState === 'failed') this.drop(id, true); };
-    if (call) { p.tx = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender; this.put(p); pc.createOffer().then((d) => pc.setLocalDescription(d)).then(() => { if (mine()) this.send(id, { k: 'd', v: JSON.stringify(pc.localDescription) }); }).catch(() => { if (mine()) this.drop(id, true); }); } return p;
+    pc.onconnectionstatechange = () => { if (!mine()) return; if (pc.connectionState === 'connected') this.tries.delete(p.id); if (pc.connectionState === 'failed') this.drop(p.id, true); };
+    if (call) { p.tx = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender; this.put(p); pc.createOffer().then((d) => pc.setLocalDescription(d)).then(() => { if (mine()) this.send(p.id, { k: 'd', v: JSON.stringify(pc.localDescription) }); }).catch(() => { if (mine()) this.drop(p.id, true); }); } return p;
   },
+  remap([a, n]) { const f = (i) => i === a ? 0 : i === 0 ? n : i; for (const k of ['P', 'tries']) { const M = [...this[k]]; this[k].clear(); for (const [i, v] of M) { const j = f(i); this[k].set(j, v); if (k === 'P') v.id = j; } } for (const k of ['mics', 'known', 'mute']) this[k] = new Set([...this[k]].map(f)); }, // the one who runs the room is always number 0
   play(p) { const r = p.au.play(); if (r) r.catch(() => { p.wait = true; }); }, // some browsers want a touch first
   drop(id, again) { const p = this.P.get(id); if (!p) return; this.P.delete(id); try { p.pc.close(); } catch (e) {} if (p.au) { p.au.pause(); p.au.srcObject = null; } if (!again) return; const n = (this.tries.get(id) || 0) + 1; this.tries.set(id, n); if (n < 5) setTimeout(() => this.sync(), 1200 * n); else { const q = NET.players.find((x) => x.id === id); if (q) this.say_('ต่อเสียงกับเพื่อนบางคนไม่ได้'); } },
   sync() { // after any change in the room
