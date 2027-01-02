@@ -44,7 +44,7 @@ const EV = {
   note(k, n) { if (!YE.on() || !n || !this.jobs().includes(k)) return; const [N] = this.MS[k], p = this.ms.p[k] | 0; if (p >= N) return; this.ms.p[k] = Math.min(N, p + n); this.save(); if (p + n >= N) UI.toast(`ภารกิจสำเร็จ ${this.MS[k][2]}`, 'good'); },
   ready() { return this.jobs().filter((k) => (this.ms.p[k] | 0) >= this.MS[k][0] && !this.ms.c.includes(k)); },
   gold() { return this.ci.n >= 3; }, visit() { return YE.on() && this.ci.n < 7 && this.ci.d !== YE.day(); },
-  badge() { const b = $('evn'); if (!b) return; const w = YE.phase() === 'wait', can = !w && (this.next().some((k) => this.IT[k][1] <= this.bal) || YE.on() && (this.visit() || this.ready().length > 0)); b.textContent = w ? YE.hms() : this.bal; $('evq2').textContent = w ? '2027 ใน' : 'ปีใหม่'; $('evb').classList.toggle('can', can); $('evb').setAttribute('aria-label', w ? 'กิจกรรมปีใหม่ เปิดเที่ยงคืน' : `กิจกรรมปีใหม่ มีดาว ${this.bal} ดวง`); },
+  badge() { const b = $('evn'); if (!b) return; const w = YE.phase() === 'wait', can = !w && (this.next().some((k) => this.IT[k][1] <= this.bal) || YE.on() && (this.visit() || this.ready().length > 0)); b.textContent = w ? YE.hms() : this.bal; $('evb').classList.toggle('can', can); $('evb').setAttribute('aria-label', w ? 'กิจกรรมปีใหม่ เปิดเที่ยงคืน' : `กิจกรรมปีใหม่ มีดาว ${this.bal} ดวง`); },
   clock() { if (YE.phase() !== 'wait') return; const t = YE.hms(); $('evn').textContent = t; $('nyw').textContent = t; },
   // ---- worn things. An id anybody may send in a room, so only known names count
   ok: (a) => typeof a === 'string' && a.startsWith('ev_') && !!EV.def(a.slice(3)) && Object.hasOwn({ ...EV.IT, ...EV.OLD }, a.slice(3)),
