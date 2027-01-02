@@ -31,10 +31,10 @@ const ONCE = {
 };
 // waiting, never at ease: each of them has his own way, and now and then something small to do. P: who he is, 0 to 3
 const WARY = [
-  (t) => { const q = t % 9, k = sw_((q - 5.4) / .5) * sw_((8.2 - q) / .5); return mixP({ ...PZ.stand(t), b: [-5 + sn_(t * 1.9) * 1.2, sn_(t * .45) * 7], rf: 34, lf: 30, rs: 12, ls: 9 }, { b: [-11, 20], h: [-2, 12], ra: [44, 26, 0], rf: 66 + sn_(t * 9) * 5, la: [42, -26, 0], lf: 68 - sn_(t * 9) * 5, rl: [5, 0, 3], ll: [0, 0, -3], rs: 12, ls: 8, busy: 1 }, k); }, // rubs his hands warm
-  (t) => { const q = t % 11, k = sw_((q - 6) / .6) * sw_((10 - q) / .6); return mixP({ ...PZ.nervous(t), b: [-6 + sn_(t * 2) * 1.3, sn_(t * .6) * 10] }, { ...PZ.arms_(t), b: [-3, 4] }, k); },
-  (t) => { const q = t % 10, k = sw_((q - 5) / .45) * sw_((8.6 - q) / .5); return mixP({ ...PZ.stand(t), b: [-8 + sn_(t * 1.8) * 1.4, -sn_(t * .5) * 8], ra: [14, 8, 6], rf: 52, la: [10, -4, -6], lf: 46, rl: [10, 0, 4], ll: [-6, 0, -5], rs: 20, ls: 14 }, { b: [-34, 12], h: [26, sn_(t * 1.4) * 22], ra: [24, -2, 0], rf: 22, la: [28, 2, 0], lf: 22, rl: [26, 0, 6], ll: [14, 0, -6], rs: 50, ls: 40, busy: 1 }, k); }, // hands on the knees, gets his breath back
-  (t) => { const q = t % 8.5, k = sw_((q - 5) / .35) * sw_((7.4 - q) / .45); return mixP({ ...PZ.stand(t), b: [-4 + sn_(t * 1.9) * 1.1, sn_(t * .4) * 9], rf: 28, lf: 36, rs: 9, ls: 13 }, { ...PZ.stand(t), b: [-3, -16], h: [3, 20], ra: [58, 34, 0], rf: 70 + sn_(t * 6) * 3, la: [-6, 0, -9], lf: 24, rl: [6, 0, 4], ll: [-10, 0, -3], rs: 8, ls: 16, busy: 1 }, k); },
+  (t) => mixP({ ...PZ.stand(t), b: [-4 + sn_(t * 1.9) * 1.2, sn_(t * .45) * 7], rs: 12, ls: 9 }, { b: [-10, 14], h: [-2, 10], ra: [38, 26, 0], rf: 62 + sn_(t * 9) * 5, la: [36, -26, 0], lf: 64 - sn_(t * 9) * 5, rl: [5, 0, 3], ll: [0, 0, -3], rs: 12, ls: 8, busy: 1 }, now_(t, 19, 12, 14.4)), // rubs his hands warm
+  (t) => mixP({ ...PZ.stand(t), b: [-5 + sn_(t * 2) * 1.3, sn_(t * .6) * 10], h: [1, sn_(t * .8) * 16] }, { ...PZ.stand(t), b: [3], ra: [-14, -8, 5], rf: 18, la: [-14, 8, -5], lf: 18, busy: 1 }, now_(t, 17, 9, 13)), // hands behind his back
+  (t) => mixP({ ...PZ.stand(t), b: [-7 + sn_(t * 1.8) * 1.4, -sn_(t * .5) * 8], rl: [9, 0, 4], ll: [-5, 0, -5], rs: 18, ls: 12 }, { b: [-34, 12], h: [26, sn_(t * 1.4) * 22], ra: [24, -2, 0], rf: 22, la: [28, 2, 0], lf: 22, rl: [26, 0, 6], ll: [14, 0, -6], rs: 50, ls: 40, busy: 1 }, now_(t, 20, 11, 14.5)), // hands on the knees, gets his breath back
+  (t) => mixP({ ...PZ.stand(t), b: [-4 + sn_(t * 1.9) * 1.1, sn_(t * .4) * 9], rs: 9, ls: 13 }, { ...PZ.stand(t), b: [-3, -16], h: [3, 20], ra: [46, 34, 0], rf: 64 + sn_(t * 6) * 3, rl: [6, 0, 4], ll: [-10, 0, -3], rs: 8, ls: 16, busy: 1 }, now_(t, 18, 10.5, 12.6)),
 ];
 const PLAY = {
   // the movement of one survivor for this frame: { m, o, a, yo }, or nothing when a recorded clip has to do it on the old body
@@ -51,7 +51,7 @@ const PLAY = {
       q.v = v; if (c) { P = PZ[c === 'pail' ? 'pail_' : c === 'can' ? 'can_' : c === 'cow' || c === 'wk' ? 'lead' : c === 'lant' ? 'lanth' : 'carry'](G.t); if (v < .3) P = { ...PZ.stand(G.t), ...P }; }
       else if (s.sneak) { P = PZ.sneak(T); q.cr = 1; } else if (s.hp === 1) { P = { ...PZ.hurt(T), arms: 0 }; q.limp = 1; } else P = S ? PZ.stand(T) : WARY[s.i % 4](T);
       // out of breath after a run: it shows for a while
-      J.ef = clamp(J.ef + (v > 4 ? d * .22 : -d * .16), 0, 1); q.ef = J.ef; if (kd < 14 && v < .3 && !c && !s.sneak) P = mixP(P, { ...PZ.nervous(T), b: [-13 + sn_(T * 2.6) * 2, sn_(T * .9) * 6], rl: [16, 0, 5], ll: [-8, 0, -6], rs: 30, ls: 22, rf: 70, lf: 74 }, clamp((14 - kd) / 5, 0, 1) * .8);
+      J.ef = clamp(J.ef + (v > 4 ? d * .22 : -d * .16), 0, 1); q.ef = J.ef; if (kd < 14 && v < .3 && !c && !s.sneak) P = mixP(P, { ...PZ.nervous(T), b: [-13 + sn_(T * 2.6) * 2, sn_(T * .9) * 6], rl: [16, 0, 5], ll: [-8, 0, -6], rs: 30, ls: 22, ra: [8, 0, 8], rf: 34, la: [6, 0, -8], lf: 36 }, clamp((14 - kd) / 5, 0, 1) * .8);
       // where he looks: whoever talks; the one you play looks where you look; the hunted look over a shoulder
       const sp = S && G.surv[STORY.spk]; if (sp && sp !== s && dist(sp, s) < 12) q.look = STORY.gaze(B, s, sp); else if (v > 2.6 && kd < 13 && !s.sneak) { const g = (G.t * .9 + s.i * .37) % 2.3, e = wrap(Math.atan2(K.x - s.x, K.z - s.z) - B.a) / RAD; if (g < .8 && Math.abs(e) > 50) { q.look = [clamp(e, -78, 78), 2]; q.twist = clamp(e, -60, 60) * .5; } }
       else if (kd < 16 && v < 2.6) { const g = STORY.gaze(B, s, K, 1.55, 2); if (Math.abs(g[0]) < 115) q.look = g; } if (me && !q.look && state === 'play') { const e = wrap(view.yaw - (B.a ?? s.a)) / RAD; if (Math.abs(e) < 120) q.look = [clamp(e, -62, 62), clamp(-view.pitch / RAD * .8 + 6, -24, 20)]; }
