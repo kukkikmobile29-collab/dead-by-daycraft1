@@ -4,6 +4,18 @@ const PREF = { name: store.get('name', ''), skin: store.get('skin', 'b1'), other
 let state = 'load', view = { yaw: 0, pitch: .12, dist: 3.8 }, last = 0, hudT = 0, menuT = 0, scale = 1, slowN = 0, fps = 60, spect = null;
 const touchy = matchMedia('(pointer:coarse)').matches;
 
+// Blood on the glass: pixels along the edges that run down a little and fade. The middle stays clear, so nobody loses sight of the way out
+const BLOOD = {
+  L: [], id: 0, C: ['#3f0407', '#6f090c', '#98110f', '#c4362a'],
+  // k: 0 a few drops for the one who strikes, 1 a wound, 2 the blow that brings you down
+  hit(k) {
+    const c = $('bld'), P = 4 * (parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1), W = Math.ceil(innerWidth / P), H = Math.ceil(innerHeight / P), x = c.getContext('2d'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } x.clearRect(0, 0, W, H); this.x = x; this.H = H; const n = [6, 15, 21][k], R = [1.8, 4.2, 4.8][k], drips = []; c.style.transition = 'none'; c.style.opacity = [.75, .92, .95][k];
+    const dot = (X, Y, r) => { for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) { const d = Math.hypot(i, j * 1.08) - r + (Math.random() - .5) * .7; if (d > 0) continue; x.fillStyle = this.C[d > -1 ? 0 : i < 0 && j < 0 && r > 2 && d < -r * .45 && Math.random() < .5 ? 3 : Math.random() < .3 ? 1 : 2]; x.fillRect(Math.round(X + i), Math.round(Y + j), 1, 1); } };
+    const side = Math.random() * 4 | 0; for (let i = 0; i < n; i++) { const s = Math.random() < .55 ? side : Math.random() * 4 | 0, u = Math.random(), v = Math.random() ** 2 * .15, X = (s === 0 ? v : s === 1 ? 1 - v : u) * W, Y = (s === 2 ? v * 1.3 : s === 3 ? 1 - v * .8 : u) * H, r = .7 + Math.random() ** 1.7 * R; dot(X, Y, r); for (let j = 0; r > 2 && j < 3; j++) dot(X + (Math.random() - .5) * r * 2.4, Y + (Math.random() - .5) * r * 1.8, r * (.3 + Math.random() * .4)); for (let j = 0, m = r * 2.2 | 0; j < m; j++) { const a = Math.random() * 6.28, d = r * (1.3 + Math.random() * 1.9); x.fillStyle = this.C[1 + (Math.random() * 2 | 0)]; x.fillRect(Math.round(X + Math.cos(a) * d), Math.round(Y + Math.sin(a) * d), Math.random() < .25 ? 2 : 1, 1); } if (r > 1.9 && Math.random() < .8) drips.push({ x: Math.round(X + (Math.random() - .5) * r), y: Y + r * .6, to: Y + r + Math.random() * r * 3.4, v: 5 + Math.random() * 11, w: r > 3 ? 2 : 1 }); }
+    const id = ++this.id, t0 = performance.now(), stay = [500, 1300, 1700][k]; let t = t0; requestAnimationFrame(() => requestAnimationFrame(() => { if (id !== this.id) return; c.style.transition = `opacity ${[.9, 1.9, 2.8][k]}s ease-in ${stay}ms`; c.style.opacity = 0; }));
+    const run = (now) => { if (id !== this.id || now - t0 > 2600) return; const dt = Math.min(.05, (now - t) / 1000); t = now; for (const d of drips) { if (d.y >= d.to) continue; const y = d.y; d.y += d.v * dt; d.v *= 1 - dt * .9; for (let q = Math.floor(y); q <= d.y; q++) { x.fillStyle = this.C[2]; x.fillRect(d.x, q, d.w, 1); x.fillStyle = this.C[0]; x.fillRect(d.x + d.w, q, 1, Math.random() < .5 ? 1 : 0); } } requestAnimationFrame(run); }; if (drips.length) requestAnimationFrame(run);
+  },
+};
 const UI = {
   note(s) { const d = $('mnote'); d.textContent = s; show(d, true); clearTimeout(UI.nt); UI.nt = setTimeout(() => show(d, false), 4000); },
   toast(s, c) { const d = document.createElement('div'); d.textContent = s; d.className = c || ''; $('log').append(d); while ($('log').children.length > 3) $('log').firstChild.remove(); setTimeout(() => d.remove(), 3200); },
